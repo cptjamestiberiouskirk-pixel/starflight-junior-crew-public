@@ -4,7 +4,7 @@
 
 # Starflight: Junior Crew
 
-**Explore strange worlds, keep your crew alive, and bring something valuable home in a single-player space exploration RPG inspired by the 1986 *Starflight*.**
+**Explore strange worlds. Keep your crew alive. Bring something valuable home.**
 
 [![Status: Source-Available Preview](https://img.shields.io/badge/Status-Source--Available_Preview-0284c7)](docs/RELEASE_READINESS.md)
 [![License: Custom](https://img.shields.io/badge/License-Custom-d97706)](LICENSE.md)
@@ -20,8 +20,6 @@
   <img src="docs/screenshots/title.jpg" alt="Starflight Junior Crew title screen" width="880" />
 </p>
 
-**Explore strange worlds. Keep your crew alive. Bring something valuable home.**
-
 *Starflight: Junior Crew* is a single-player space exploration RPG inspired by the 1986 *Starflight*. Captain a configurable ship from Starport Arth, recruit a crew, investigate alien signals, survey planets and drive a rover across their surfaces. Mineral sales fund equipment and training; discoveries and conversations lead into a larger mystery threatening the stars.
 
 Painted cartoon scenery, expressive portraits, voiced conversations and workplace comedy give the expedition a lighter personality. Fuel, cargo space, dangerous environments and uncertain intelligence still demand careful decisions. The remake preserves many original rules while adding modern presentation and usability improvements; it is not an exact emulation of the original.
@@ -30,7 +28,7 @@ Painted cartoon scenery, expressive portraits, voiced conversations and workplac
 > **Status: source-available preview.** Public source is at [starflight-junior-crew-public](https://github.com/cptjamestiberiouskirk-pixel/starflight-junior-crew-public). Personal play and study are allowed under [LICENSE.md](LICENSE.md); redistribution and commercial reuse require permission. The Windows tester ZIP is supplied privately by the maintainer; no public binary download or hosted game is included. See [release readiness](docs/RELEASE_READINESS.md) for remaining package, device and independent-machine checks.
 
 <details>
-<summary>📋 Recent Tester Build Notes (Oct 29 – Nov 2)</summary>
+<summary>Recent tester build notes (October 29 to November 2)</summary>
 
 The November 2 update adds crew identity and recommendation corrections,
 navigation and save-lifecycle repairs, and persistent recovery guidance when
@@ -91,23 +89,23 @@ includes these updates. See the [button audit](docs/VERIFICATION_2026-10-30-BUTT
 | **Configure Your Expedition** | **Survey a World** |
 | :---: | :---: |
 | ![Example configured ship](docs/screenshots/ship-configuration.jpg) | ![Planetary survey and legend](docs/screenshots/planetary-survey.jpg) |
-| *Fit engines, cargo pods, shields, armor, lasers, and missile launchers with side-by-side stat previews.* | *Analyze planetary maps, mineral contacts, and surface conditions before choosing a landing site.* |
+| *Outfit engines, cargo pods, shields, armor, lasers, and missile launchers.* | *Planetary maps, mineral contacts, and surface conditions before choosing where to land.* |
 | **Read the Science** | **Explore the Surface** |
 | ![Illustrated sensor readings](docs/screenshots/science-readings.jpg) | ![Rover and landed ship](docs/screenshots/surface-rover.jpg) |
-| *Inspect illustrated sensor instruments shaped by planetary materials and crew Science skill.* | *Drive the terrain vehicle across alien terrain to mine deposits, record lifeforms, and inspect ruins.* |
+| *Sensor instruments shaped by planetary materials and your crew's Science skill.* | *Drive the terrain vehicle across alien terrain to mine minerals, record lifeforms, and inspect ruins.* |
 
 *Screenshots show a fictional documentation mission, including trained officers and an example upgraded loadout. They do not represent starting equipment. See the [full screenshot inventory](docs/screenshots/README.md) for additional system-flight and landing-map captures.*
 
 ## What You Can Do
 
-| Expedition Pillar | Gameplay Highlights |
+| Activity | What you can do |
 | --- | --- |
-| **Build a crew** | Recruit five species, assign six distinct bridge posts, train several skills together, and use a lore-aware name generator ([guide](docs/CREW_NAMES.md)). Animated portraits distinguish recruits. |
-| **Outfit your ship** | Fit engines, cargo pods, shields, tactical armor, lasers, and missile launchers. Installed equipment changes both 2D/3D ship appearance and mission capabilities across 3,672 hull configurations. |
-| **Explore and investigate** | Fly through star systems and hyperspace, meet alien vessels, negotiate, fight when necessary, and follow clues recorded in the searchable ship's log. |
-| **Survey before landing** | Scan and analyze planetary conditions from orbit. Science skill and sensor condition affect certainty and the detail of mapped findings. |
-| **Work on the surface** | Mine deposits with pulsing industrial lasers, record moving lifeforms with tracking assist, investigate ruins and installations, and recover discoveries. |
-| **Return and improve** | Sell cargo, replenish Endurium fuel, repair hull/system damage, collect eligible survey rewards, and prepare for a more ambitious voyage. |
+| **Build a crew** | Recruit five species, assign six distinct bridge posts, train skills, and use the lore-aware name generator ([guide](docs/CREW_NAMES.md)). Recruits have animated portraits. |
+| **Outfit your ship** | Fit engines, cargo pods, shields, armor, lasers, and missile launchers. Installed equipment changes both 2D and 3D ship appearance across 3,672 hull configurations. |
+| **Explore and investigate** | Fly through star systems and hyperspace, meet alien vessels, negotiate, fight when necessary, and follow clues in the searchable ship's log. |
+| **Survey before landing** | Scan and analyze planetary conditions from orbit. Science skill and sensor condition affect the detail and accuracy of survey maps. |
+| **Work on the surface** | Mine mineral deposits with the laser, record moving lifeforms, investigate ruins, and recover artifacts. |
+| **Return and improve** | Sell cargo, buy Endurium fuel, repair damage, collect survey rewards, and outfit for the next voyage. |
 
 ## Install and Run on Windows
 
@@ -120,7 +118,7 @@ includes these updates. See the [button audit](docs/VERIFICATION_2026-10-30-BUTT
 | Detail | Windows Tester Specification |
 | --- | --- |
 | **Target System** | Windows 10/11 on 64-bit Intel/AMD PCs with Microsoft Edge or Google Chrome |
-| **Prerequisites** | None — players need no Python, Node.js, Git, administrator access, or terminal commands (keep `game` and `runtime` beside the launcher) |
+| **Prerequisites** | None: players need no Python, Node.js, Git, administrator access, or terminal commands (keep `game` and `runtime` beside the launcher) |
 | **Disk Space** | Allow about **4 GB free** to retain the ZIP and extracted files (detailed CPU/GPU/RAM minimums have not been certified) |
 | **Local Address** | `http://127.0.0.1:4188/starflight-junior-crew/` (loopback on your own PC; use the Windows notification tray icon to reopen or exit the server) |
 | **Launcher Signing** | Unsigned local executable (may trigger an unfamiliar-app notice; it does not change Windows security, browser, or firewall settings) |
@@ -156,7 +154,7 @@ Controls adapt to the active station or flight view. Click back into the game af
 | **Orbit & landing** | `Science` (`Scan planet` / `Analyze`), Landing Map | Measure world conditions, select coordinates, and `INITIATE DESCENT BURN` |
 | **Surface rover** | `WASD` / Arrows, `M`, `V`, `Q`, `L`, `C`, `G` | Drive, toggle map (`M`), drive mode (`V`), scan (`Q`), look (`L`), collect cargo (`C`), or mine (`G`) |
 | **Surface combat & return** | `R`, `F` / `Space`, `B` / `Enter` | Toggle weapon choices (`R`), fire weapon (`F` / `Space`), or board starship in range (`B` / `Enter`) |
-| **Alien encounters** | `Tab` / `T`, `WASD` / Arrows / `1–9` (except `5`) | Cycle target and maneuver tactically (`1`/`3`/`7`/`9` move diagonally) |
+| **Alien encounters** | `Tab` / `T`, `WASD` / Arrows / `1 to 9` (except `5`) | Cycle target and maneuver tactically (`1`/`3`/`7`/`9` move diagonally) |
 | **Cinematics** | `Enter` / `Space` | Skip supported docking/launch sequence |
 
 See the [complete controls reference](docs/CONTROLS.md) for mining console flow, waypoint clicking, hold inventory, optional crew guidance, Navigation focus pointers, and the HUD **Expedition clock**.
@@ -165,7 +163,7 @@ See the [complete controls reference](docs/CONTROLS.md) for mining console flow,
 
 | Feature | Behavior & Notes |
 | --- | --- |
-| **Mission Slots** | Five slots (**A–E**). Save via **Pause → Mission**; supported existing saves remain compatible across updates. |
+| **Mission Slots** | Five slots (**A to E**). Save via **Pause → Mission**; supported existing saves remain compatible across updates. |
 | **Portable Backups** | Use **Export Save / Import Save** for `.sfsave` files (decoded save JSON is capped at 4 MiB; invalid/oversized files are rejected without overwriting a slot). |
 | **Storage Origin** | Saves belong to the browser profile and exact origin/port (`5173` dev, `4173` preview, and `4188` tester keep separate storage). Export a backup before updating, changing port/browser, or clearing site data. |
 | **Visual & Audio Settings** | Adjust graphics quality, CRT overlay, screen shake, exploration music, sound effects, recorded voices, and crew banter. |
