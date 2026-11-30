@@ -3,7 +3,9 @@ import {recordedRuin,type SurveyLandingSite} from '../utils/planet-survey';
 import SurveyPanel from './SurveyPanel';
 import ScienceCompositionArt from './ScienceCompositionArt';
 import ScienceFieldArt from './ScienceFieldArt';
-import ScienceShipArt,{type ScienceOutfitting} from './ScienceShipArt';
+import {type ScienceOutfitting} from './ScienceShipArt';
+import ShipStatusPanel from './ShipStatusPanel';
+import PlanetAnalysisPanel from './PlanetAnalysisPanel';
 import {scienceContacts} from '../utils/science-visibility';
 import type {PlanetSurfaceState} from '../surface';
 import type {StarPlanet} from '../galaxy';
@@ -33,19 +35,8 @@ export default function PlanetarySensors({planet:p,scan,onScan,onAnalyze,officer
     <div className="science-card-copy"><h4><img src={scienceIcons[c.category]} alt=""/>{c.label}</h4>{ready?<ul>{(c.items.length?c.items:['None']).map((s,i)=><li key={i}>{s}</li>)}</ul>:<p>Awaiting reading</p>}</div>
     {ready&&<small className="science-sample-caption">Composition sample</small>}
    </article>)}</div><p className="science-reading-note">Densities are relative. Composition is ordered by abundance; individual compound percentages are unknown.</p></div>}
-   {tab==='Analysis'&&<div className="science-analysis-view science-illustrated-analysis"><h4>SCIENCE OFFICER ANALYSIS</h4><dl><div className="science-analysis-card"><ScienceFieldArt field="object" known={analyzed} value={analyzed?`Planet / ${p.slot}`:''} planetImage={planetImage}/><dt><img src={analysisIcons.object} alt=""/>Object / orbital slot</dt><dd>{analyzed?`Planet / ${p.slot}`:'Awaiting analysis'}</dd></div>{planetAnalysisFields(p).map((f,i)=>{
-    const field=(['surface','gravity','density','temperature','weather'] as const)[i],known=analyzed&&!!scan!.analysis!.known[i];
-    return <div key={f.label} className="science-analysis-card" data-science-analysis-field={field} data-science-confirmed={known}>
-     <ScienceFieldArt field={field} known={known} value={known?f.value:''} planetImage={planetImage}/>
-     <dt><img src={analysisIcons[field]} alt=""/>{f.label}</dt><dd className={analyzed&&!known?'uncertain':''}>{analysisReading(f.value,scan,i)}</dd>
-    </div>;
-   })}</dl><p>Interpretation depends on the assigned officer’s Science skill. Uncertain fields are not confirmed facts.</p></div>}
-   {tab==='Ship status'&&<div className="science-analysis-view science-illustrated-status"><h4>SHIP STATUS</h4><dl>{Object.entries({Hull:shipStatus?.hull??0,Shields:shipStatus?.shields??0,Armor:shipStatus?.armor??0,'Endurium fuel':`${shipStatus?.fuel.toFixed(1)??'0'} m³`,Sensors:`${sensorHealth}%`}).map(([k,v])=><div key={k} className="science-analysis-card" data-science-status-field={k}>
-    <ScienceShipArt field={k as 'Hull'|'Shields'|'Armor'|'Endurium fuel'|'Sensors'} outfitting={outfitting} hull={shipStatus?.hull??0} shields={shipStatus?.shields??0} sensorHealth={sensorHealth} fuel={shipStatus?.fuel??0}/>
-    <dt>{k}</dt><dd>{v}</dd>
-    {k==='Armor'&&outfitting&&<small className="science-status-caption">Class {outfitting.armorClass} · {outfitting.armorClass*20}% hull skin</small>}
-    {k==='Shields'&&outfitting&&<small className="science-status-caption">{outfitting.shieldClass===0?'Not installed':shipStatus?.shields===0?'Depleted':outfitting.shieldsRaised?'Raised':'Standby'}</small>}
-   </div>)}</dl></div>}
+   {tab==='Analysis'&&<PlanetAnalysisPanel planet={p} scan={scan} analyzed={analyzed} planetImage={planetImage}/>} 
+   {tab==='Ship status'&&<ShipStatusPanel status={shipStatus??{hull:0,shields:0,armor:0,fuel:0}} outfitting={outfitting} sensorHealth={sensorHealth}/>}
   </div>
  </section>;
 }

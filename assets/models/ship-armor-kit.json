@@ -1,0 +1,161 @@
+{
+  "renderer": "Blender 5.3.0",
+  "sourceProvider": "Tripo Studio H3.1 (2K PBR)",
+  "axis": "Z up, +Y forward; matches ship-outfitting-kit.glb and docking-bay.glb SHIP local space",
+  "bytes": 625976,
+  "sha256": "b1d9a8e0e22b107eb1318cf91f80955ea9dcf6fc0fbd7b2c80f555270ba33d03",
+  "groups": [
+    {
+      "name": "armor-band-1",
+      "class": 1,
+      "materialName": "Titanium Hull",
+      "triangles": 2324,
+      "bounds": [
+        [
+          -2.5977,
+          -22.6943,
+          0.8591
+        ],
+        [
+          2.6103,
+          16.391,
+          1.5612
+        ]
+      ],
+      "sourceTaskId": "01a22883-9897-7e14-81af-8a9dbbe002f8",
+      "sourceModelId": "01a22885-2106-78b8-93b0-8fdac256b1c6"
+    },
+    {
+      "name": "armor-band-2",
+      "class": 2,
+      "materialName": "Carbide Plate",
+      "triangles": 2388,
+      "bounds": [
+        [
+          -7.2698,
+          18.7199,
+          0.9086
+        ],
+        [
+          7.2698,
+          22.391,
+          1.5685
+        ]
+      ],
+      "sourceTaskId": "01a22884-9265-70ef-95c8-14f4d3ec673d",
+      "sourceModelId": "01a22886-3c32-7403-bdca-a5ff6f259a98"
+    },
+    {
+      "name": "armor-band-3",
+      "class": 3,
+      "materialName": "Crystalline Matrix",
+      "triangles": 2404,
+      "bounds": [
+        [
+          -1.0985,
+          -5.0893,
+          0.5201
+        ],
+        [
+          1.0991,
+          8.0992,
+          0.7394
+        ]
+      ],
+      "sourceTaskId": "01a22885-769d-77d9-ac18-ae07f72e6255",
+      "sourceModelId": "01a22887-02db-7dbc-8383-49bfda85879a"
+    },
+    {
+      "name": "armor-band-4",
+      "class": 4,
+      "materialName": "Neutronium Mesh",
+      "triangles": 2504,
+      "bounds": [
+        [
+          -9.2051,
+          -14.1788,
+          0.4658
+        ],
+        [
+          9.2051,
+          -11.002,
+          0.924
+        ]
+      ],
+      "sourceTaskId": "01a22885-7bb5-7570-b37b-a587abee63d4",
+      "sourceModelId": "01a22886-f826-7d6a-86cb-e5b87f9a8a1a"
+    },
+    {
+      "name": "armor-band-5",
+      "class": 5,
+      "materialName": "Hyper-Alloy Plating",
+      "triangles": 3702,
+      "bounds": [
+        [
+          -4.5952,
+          -25.581,
+          0.894
+        ],
+        [
+          4.5952,
+          24.5032,
+          1.56
+        ]
+      ],
+      "sourceTaskId": "01a22888-9167-7610-8f3a-11ee6f2d87ed",
+      "sourceModelId": "01a22889-f15d-7548-8673-f19416b6792d"
+    }
+  ],
+  "rawModules": [
+    {
+      "class": 1,
+      "name": "Titanium Hull",
+      "sourceFile": "armor-c1-titanium-raw.glb",
+      "sourceSha256": "f50aebb677738c033291ba5e8ec6eac9b934d2504a33f56a3d9f9222c9bf8b5e",
+      "taskId": "01a22883-9897-7e14-81af-8a9dbbe002f8",
+      "modelId": "01a22885-2106-78b8-93b0-8fdac256b1c6",
+      "vertices": 8941,
+      "triangles": 17898
+    },
+    {
+      "class": 2,
+      "name": "Carbide Plate",
+      "sourceFile": "armor-c2-carbide-raw.glb",
+      "sourceSha256": "28d960f05d15584373aa60b3f50f399ce7c1231ff4d1182feb37f1739d4c430d",
+      "taskId": "01a22884-9265-70ef-95c8-14f4d3ec673d",
+      "modelId": "01a22886-3c32-7403-bdca-a5ff6f259a98",
+      "vertices": 9005,
+      "triangles": 18378
+    },
+    {
+      "class": 3,
+      "name": "Crystalline Matrix",
+      "sourceFile": "armor-c3-crystalline-raw.glb",
+      "sourceSha256": "10ed7ecf2869d33349d9614ea5c961abc3817e955cffb8f6baa7001aa2d5a323",
+      "taskId": "01a22885-769d-77d9-ac18-ae07f72e6255",
+      "modelId": "01a22887-02db-7dbc-8383-49bfda85879a",
+      "vertices": 9249,
+      "triangles": 18494
+    },
+    {
+      "class": 4,
+      "name": "Neutronium Mesh",
+      "sourceFile": "armor-c4-neutronium-raw.glb",
+      "sourceSha256": "da171776343666555b3ab070e167ff88162d8a38720f4f7654d1aa6c4a593b52",
+      "taskId": "01a22885-7bb5-7570-b37b-a587abee63d4",
+      "modelId": "01a22886-f826-7d6a-86cb-e5b87f9a8a1a",
+      "vertices": 9640,
+      "triangles": 19276
+    },
+    {
+      "class": 5,
+      "name": "Hyper-Alloy Plating",
+      "sourceFile": "armor-c5-hyperalloy-raw.glb",
+      "sourceSha256": "f835a6c34e90bbea880865ccb1d5f764b9815a0111a3ca96d712d5c8f1e00c88",
+      "taskId": "01a22888-9167-7610-8f3a-11ee6f2d87ed",
+      "modelId": "01a22889-f15d-7548-8673-f19416b6792d",
+      "vertices": 9493,
+      "triangles": 18986
+    }
+  ]
+}

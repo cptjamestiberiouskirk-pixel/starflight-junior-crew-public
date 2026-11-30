@@ -1,0 +1,83 @@
+/* Adapted from the converted 12UI candidate B: navy instrument panels,
+   cyan rules, machinery portraits and a compact MIRA companion. */
+.ship-instruments{width:100%;height:100%;min-height:0;overflow:auto;padding:12px;color:#b9edfa;background:#000c1bea;scrollbar-gutter:stable}
+.ship-overview{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(220px,1fr);gap:12px;margin-bottom:12px}
+.ship-hull-figure,.ship-summary,.ship-equipment-card{border:1px solid #007b9c;background:#00101c;border-radius:3px 18px 3px 18px;overflow:hidden}
+.ship-hull-figure{position:relative;min-height:255px;margin:0;background:radial-gradient(ellipse at 50% 70%,#103f58 0%,#00101c 67%)}
+.ship-hull-figure figcaption{position:relative;z-index:2;padding:14px 18px;pointer-events:none}
+.ship-instruments h4{font-size:18px;line-height:1.2;color:#6ce8ff;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin:0}
+.ship-instruments small{letter-spacing:.1em;font-size:10px;color:#51b7d6}
+.ship-hull-figure figcaption p{font-size:12px;color:#8dc1d3;margin-top:4px}
+.ship-hull-figure .science-ship-art{background:transparent}
+.ship-hull-figure .science-configured-hull{height:76%;bottom:0;right:0;width:100%;filter:drop-shadow(0 10px 13px #000b)}
+.ship-summary{padding:14px 18px}
+.ship-summary dl{display:grid;gap:8px;margin-top:10px}
+.ship-summary dl>div{display:grid;grid-template-columns:1fr auto;gap:2px 12px;border-bottom:1px solid #0b3448;padding-bottom:7px}
+.ship-summary dt{font-size:13px;color:#71cfeb}.ship-summary dd{font-size:14px;color:#e6f9ff;font-weight:700;font-variant-numeric:tabular-nums}
+.ship-instruments meter{display:block;width:100%;height:8px;grid-column:1/-1;border:0;background:#082d42;border-radius:4px;margin-top:3px}
+.ship-instruments meter::-webkit-meter-bar{height:8px;background:#082d42;border:0;border-radius:4px}
+.ship-instruments meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#00a4ce,#6aefff);border-radius:4px}
+.ship-instruments meter::-moz-meter-bar{background:#27cde8}
+.ship-equipment-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ship-equipment-card{min-width:0;padding:13px;display:flex;flex-direction:column;gap:9px}
+.ship-equipment-card header p{font-size:12px;color:#5db0cd;margin-top:3px}
+.ship-equipment-body{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:10px;min-height:175px;flex:1}
+.ship-equipment-art{position:relative;height:100%;min-height:175px;overflow:hidden;border-radius:9px}
+.ship-equipment-art .science-ship-art{background:transparent;isolation:isolate}
+.science-machinery{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:saturate(calc(.25 + var(--instrument-health)*.75)) brightness(calc(.45 + var(--instrument-health)*.55));transition:filter .5s,opacity .5s}
+.instrument-inactive .science-machinery{filter:grayscale(1) brightness(.28)}
+.science-ship-art-shields[data-science-shield-state="not-installed"] .science-machinery{opacity:.18;filter:grayscale(1) brightness(.6)}
+.instrument-field{position:absolute;inset:20% 16%;border-radius:50%;background:radial-gradient(ellipse,#00101c 0 18%,transparent 35%);opacity:.95}
+.science-ship-art-shields[data-science-shield-state="standby"]:not([data-shield-class="0"]) .instrument-field{border:1px dashed color-mix(in srgb,var(--shield-primary,#04c9ff) 38%,transparent)}
+.instrument-field-raised{background:radial-gradient(ellipse,color-mix(in srgb,var(--shield-secondary,#b2ffff) 54%,transparent) 0%,color-mix(in srgb,var(--shield-primary,#04c9ff) 28%,transparent) 22%,transparent 66%);border:1px solid color-mix(in srgb,var(--shield-primary,#04c9ff) 65%,transparent);box-shadow:inset 0 0 15px color-mix(in srgb,var(--shield-primary,#04c9ff) 42%,transparent),0 0 8px color-mix(in srgb,var(--shield-primary,#04c9ff) 26%,transparent);opacity:var(--instrument-health);animation:mira-field 3s ease-in-out infinite}
+.science-ship-art-shields[data-shield-class="2"] .instrument-field-raised{box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--shield-secondary,#b2ffff) 38%,transparent),inset 0 0 16px color-mix(in srgb,var(--shield-primary,#04c9ff) 46%,transparent),0 0 10px color-mix(in srgb,var(--shield-primary,#04c9ff) 30%,transparent)}
+.science-ship-art-shields[data-shield-class="3"] .instrument-field-raised{outline:1px dashed color-mix(in srgb,var(--shield-secondary,#b2ffff) 60%,transparent);outline-offset:-5px;box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--shield-primary,#04c9ff) 34%,transparent),inset 0 0 18px color-mix(in srgb,var(--shield-secondary,#b2ffff) 45%,transparent),0 0 12px color-mix(in srgb,var(--shield-primary,#04c9ff) 34%,transparent)}
+.science-ship-art-shields[data-shield-class="4"] .instrument-field-raised{border-width:1.5px;box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--shield-secondary,#b2ffff) 46%,transparent),inset 0 0 0 8px color-mix(in srgb,var(--shield-primary,#04c9ff) 28%,transparent),inset 0 0 20px color-mix(in srgb,var(--shield-primary,#04c9ff) 48%,transparent),0 0 14px color-mix(in srgb,var(--shield-primary,#04c9ff) 40%,transparent)}
+.science-ship-art-shields[data-shield-class="5"] .instrument-field-raised{border-width:1.5px;outline:1px dashed color-mix(in srgb,var(--shield-secondary,#b2ffff) 72%,transparent);outline-offset:-6px;box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--shield-secondary,#b2ffff) 52%,transparent),inset 0 0 0 9px color-mix(in srgb,var(--shield-primary,#04c9ff) 36%,transparent),inset 0 0 22px color-mix(in srgb,var(--shield-primary,#04c9ff) 54%,transparent),0 0 16px color-mix(in srgb,var(--shield-primary,#04c9ff) 48%,transparent)}
+.instrument-fractures{position:absolute;inset:12% 10%;opacity:var(--instrument-damage);background:linear-gradient(127deg,transparent 45%,#080b11 46% 47%,#f09d565e 48%,transparent 49%),linear-gradient(44deg,transparent 57%,#080b11 58% 59%,transparent 60%),radial-gradient(ellipse at 48% 58%,#260807aa,transparent 55%)}
+.instrument-armor-bands{position:absolute;left:7%;top:12%;display:grid;gap:5px}.instrument-armor-bands i{width:16px;height:4px;border-radius:1px;background:var(--armor-accent,#f7c981);box-shadow:0 0 5px var(--armor-accent,#f7c981)}
+.instrument-scan-sweep{position:absolute;inset:6% 1% 30% 25%;border-radius:50%;background:conic-gradient(from 0deg,transparent 70%,#90edff70 95%,transparent);opacity:calc(var(--instrument-health)*.55);animation:mira-scan 5s linear infinite}
+.instrument-empty-core{position:absolute;left:21%;right:21%;top:25%;bottom:22%;background:linear-gradient(90deg,#030d19,#0b2433,#030d19);border:1px solid #245269;border-radius:18%}
+.instrument-low-fuel{position:absolute;inset:12%;box-shadow:inset 0 0 30px #e5a821a0;border-radius:30%;mix-blend-mode:color}
+.instrument-segments{position:absolute;bottom:4px;left:8%;right:8%;display:flex;gap:3px}.instrument-segments i{height:3px;flex:1;background:#123d51}.instrument-segments i[data-lit="true"]{background:#63e9ff;box-shadow:0 0 5px #17b9d9}
+.ship-equipment-reading{min-width:0}.ship-equipment-reading strong{display:block;color:#e4faff;font-size:21px;line-height:1.2;margin:6px 0;overflow-wrap:anywhere}.ship-equipment-reading p{font-size:12px;line-height:1.4;color:#81c9df}
+.ship-equipment-note{font-size:12px;line-height:1.4;color:#a0d6e3;border-top:1px solid #103343;padding-top:8px;min-height:40px}
+/* MIRA panel: selected 12UI design B, conversion 92b7b007. Raster art is
+   exported verbatim; vector surfaces adapt to live lesson text and viewport. */
+.mira-guide{position:absolute;right:16px;bottom:16px;z-index:45;font-family:'Rajdhani',sans-serif;color:#c2edfa;max-width:calc(100% - 32px)}
+.mira-launcher{display:flex;align-items:center;gap:10px;min-height:58px;border:1px solid #087da6;border-radius:3px 16px 3px 16px;background:#00131ff5;padding:4px 14px 4px 7px;box-shadow:0 5px 20px #0008,inset 0 1px #44c8ef18;font-size:20px;font-weight:700;color:#79e8ff}
+.mira-launcher img{width:48px;height:48px;object-fit:contain}.mira-launcher span{text-align:left;line-height:1.1}.mira-launcher small{display:block;font-size:12px;line-height:1.3;color:#b9e5f2;font-weight:500;margin-top:3px}.mira-launcher>svg{margin-left:8px;flex-shrink:0}.mira-chevron-open{transform:rotate(180deg)}
+.mira-panel{position:absolute;right:0;bottom:70px;width:380px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 155px);display:flex;flex-direction:column;min-height:0;border:1px solid #08799e;border-radius:3px 19px 3px 19px;background:#00111df7;box-shadow:0 10px 60px #000c,inset 0 1px #42cbf529;overflow:hidden}
+.mira-panel>header{display:flex;flex-shrink:0;align-items:center;gap:13px;padding:11px 16px 10px;border-bottom:1px solid #104158;background:linear-gradient(110deg,#00233785,#00111d)}
+.mira-panel>header img{width:64px;height:64px;object-fit:contain}.mira-panel>header h2{font-size:29px;font-weight:700;line-height:1.05;letter-spacing:.06em;color:#71e5ff;margin:0}.mira-panel>header span{font-size:14px;color:#93c9da}.mira-panel>header button{margin-left:auto;flex-shrink:0;width:44px;height:44px;padding:10px;border:1px solid transparent;background:transparent;border-radius:6px}
+.mira-body{padding:14px;overflow-y:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;scrollbar-color:#18627e #00111d}
+.mira-panel button,.mira-panel select{font-family:inherit;border:1px solid #14516c;background:#001a2a;border-radius:7px;padding:9px 12px;color:#d0f3ff;font-weight:600;font-size:16px;line-height:1.25;min-height:44px;max-width:100%}.mira-panel button:disabled{opacity:.5;cursor:not-allowed}
+.mira-panel button:hover:not(:disabled){background:#07334b;border-color:#2995b6}.mira-panel .mira-primary{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:52px;background:linear-gradient(#0067ba,#003a71);border:1px solid #29bfe8;color:#effdff;border-radius:3px 11px 3px 11px;box-shadow:inset 0 1px #7beaff44,0 0 14px #00b4ff18;font-size:18px;font-weight:700}.mira-panel .mira-primary:hover:not(:disabled){background:linear-gradient(#087dcc,#064b86);border-color:#80eaff}.mira-primary>img{width:34px;height:34px;object-fit:contain}.mira-show>svg{margin-left:auto}.mira-show>span{flex:1;text-align:left}.mira-begin{margin-bottom:10px}
+.mira-mode{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:9px;border:1px solid #104660;background:#001625;border-radius:5px;padding:10px 8px;margin-bottom:12px}.mira-mode>div{display:flex;align-items:center;gap:7px;min-width:0}.mira-mode>div+div{border-left:1px solid #16435b;padding-left:9px}.mira-mode img{width:32px;height:35px;object-fit:contain;flex-shrink:0}.mira-mode span{min-width:0}.mira-mode small{display:block;color:#83b4c7;font-size:11px;line-height:1.2;text-transform:uppercase;letter-spacing:.06em}.mira-mode strong{display:block;color:#c4edfb;font-size:14px;line-height:1.2;font-weight:600;margin-top:3px;overflow-wrap:anywhere}
+.mira-objective{padding:14px;border:1px solid #145073;border-radius:6px;background:linear-gradient(125deg,#002236,#001726);box-shadow:inset 0 1px #58d5ff0c}.mira-lesson{padding:0 0 15px}.mira-lesson>small{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:600;letter-spacing:.08em;color:#88d7ef}.mira-lesson>small img{width:19px;height:19px;object-fit:contain}.mira-lesson h3{font-size:23px;color:#e5f9ff;font-weight:700;line-height:1.15;margin:8px 0 10px;overflow-wrap:anywhere}.mira-lesson p,.mira-help p{font-size:16px;line-height:1.45;margin:0;color:#b4d5e3}
+.mira-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:12px 0 10px}.mira-actions>button,.mira-panel .mira-row{display:flex;align-items:center;gap:10px;text-align:left;min-width:0;min-height:49px}.mira-actions img{width:26px;height:26px;object-fit:contain;flex-shrink:0}.mira-panel .mira-row{width:100%;margin-top:10px;min-height:51px}.mira-row>img{width:31px;height:31px;object-fit:contain;flex-shrink:0}.mira-row>svg{margin-left:auto;flex-shrink:0}.mira-panel .mira-story{border-color:#49606a;background:linear-gradient(110deg,#0d242d,#071b28);color:#f2d194}.mira-story>img{width:35px;height:35px}
+.mira-notice,.mira-warning{font-size:14px;line-height:1.4;margin:10px 0 0;padding:10px 12px;border:1px solid #674f25;border-left:3px solid #e9b956;border-radius:5px;background:#24200ff0;color:#ffe0a5}.mira-warning{margin:0 0 12px}.mira-body>button:not(.mira-row){margin-top:10px}
+.mira-help{border-top:1px solid #14516b;margin-top:14px;padding-top:14px}.mira-help label{display:grid;gap:7px;font-size:14px}.mira-help select{width:100%;min-width:0}.mira-help h4{font-size:18px;margin:14px 0 5px;color:#78d9f4;font-weight:700}.mira-help details{margin-top:12px}.mira-help summary{padding:7px 0;cursor:pointer;font-size:15px;color:#c7eefa;line-height:1.4}.mira-help details>p{font-size:14px}.mira-help>p:last-child{font-size:13px;color:#93bfce;margin-top:12px}
+[data-mira-target="true"]{outline:3px solid #ffd369!important;outline-offset:4px!important;box-shadow:0 0 0 7px #ffc34230,0 0 20px #ffc34270!important}
+.mira-guide button:focus-visible,.mira-guide select:focus-visible,.mira-guide summary:focus-visible{outline:2px solid #ffd369;outline-offset:3px}
+@keyframes mira-field{50%{filter:brightness(1.3)}}@keyframes mira-scan{to{transform:rotate(360deg)}}
+@media(max-width:1100px){.ship-equipment-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ship-equipment-body{min-height:145px}.ship-equipment-art{min-height:145px}.ship-hull-figure{min-height:230px}}
+#game-viewport-16-9:has([data-title-screen="true"]) .mira-guide{display:none!important}
+@media(max-width:600px){.ship-instruments{padding:8px}.ship-overview{grid-template-columns:1fr}.ship-hull-figure{min-height:215px}.ship-summary dl{grid-template-columns:1fr 1fr;gap:8px 15px}.ship-equipment-grid{grid-template-columns:1fr}}
+@media(max-width:760px),(max-height:500px){
+ .mira-guide{position:relative;left:auto;right:auto;bottom:auto;order:20;flex-shrink:0;width:100%;max-width:100%;padding:3px 8px;background:#020c16f5;border-top:1px solid #0e4f68;z-index:45;box-sizing:border-box}
+ .mira-launcher{width:100%;min-height:32px;padding:2px 10px 2px 6px;border-radius:6px;gap:8px;font-size:14px}
+ .mira-launcher img{width:24px;height:24px}
+ .mira-launcher span{display:flex;align-items:baseline;gap:6px;min-width:0;flex:1}
+ .mira-launcher small{display:inline;font-size:11px;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .mira-launcher>svg{margin-left:auto}
+ .mira-panel{position:absolute;left:8px;right:8px;width:auto;max-width:420px;bottom:calc(100% + 4px);max-height:calc(100dvh - 54px);z-index:60}
+ .mira-body{padding:10px}.mira-panel>header{padding:8px 12px}.mira-panel>header img{width:42px;height:42px}.mira-panel>header h2{font-size:22px}
+ .mira-objective{padding:10px}.mira-actions>button{gap:6px;padding:7px;min-height:40px}.mira-actions img{width:22px;height:22px}.mira-mode{gap:6px;padding:7px}.mira-mode img{width:24px;height:26px}.mira-mode>div{gap:5px}.mira-mode>div+div{padding-left:6px}
+}
+@media(max-height:500px){
+ .mira-guide{padding:2px 8px}.mira-launcher{min-height:28px;font-size:13px}.mira-launcher img{width:20px;height:20px}
+ .mira-panel{max-height:calc(100dvh - 46px)}.mira-panel>header{padding:6px 10px}.mira-panel>header img{width:34px;height:34px}.mira-panel>header h2{font-size:19px}
+ .mira-lesson h3{font-size:18px;margin:4px 0 6px}.mira-lesson p,.mira-help p{font-size:14px;line-height:1.35}.mira-panel .mira-primary{min-height:42px;font-size:15px}.mira-panel .mira-row{min-height:42px;margin-top:7px}
+}
+@media(prefers-reduced-motion:reduce){.instrument-field-raised,.instrument-scan-sweep{animation:none}.science-machinery{transition:none}}

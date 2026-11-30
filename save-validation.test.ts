@@ -21,6 +21,14 @@ export function runSaveValidationTests() {
     for(const text of representations(p))check((decodeSaveFromBase64(text)!==null)===expected,label+' through all public encodings');
     check((restorableSaveSlot(p.data,'E')!==null)===expected,label+' through stored-slot restoration');
   };
+  const guided=fresh();
+  guided.data.snapshot!.miraGuide={version:1,started:true,progress:{departed:true,landed:true,mined:true,returned:true,sold:true,reopenConfirmed:true}};
+  validate(guided,true,'Completed MIRA guide metadata');
+  for(const text of representations(guided))check(JSON.stringify(decodeSaveFromBase64(text)!.data.snapshot!.miraGuide)===JSON.stringify(guided.data.snapshot!.miraGuide),'Backup preserves every guide milestone');
+  check(JSON.stringify(restorableSaveSlot(guided.data,'E')!.snapshot!.miraGuide)===JSON.stringify(guided.data.snapshot!.miraGuide),'Copying slots preserves guide metadata');
+  for(const invalid of [null,[],{...guided.data.snapshot!.miraGuide,version:2},{...guided.data.snapshot!.miraGuide,started:'true'},{version:1,started:true,progress:{}},{...guided.data.snapshot!.miraGuide,progress:{...guided.data.snapshot!.miraGuide.progress,mined:'true'}}]) {
+    const p=fresh();(p.data.snapshot as any).miraGuide=invalid;validate(p,false,'Malformed MIRA guide metadata');
+  }
   const samplePlanet=UNIVERSE.stars.find(s=>s.x===125&&s.y===100)!.planets[0];
   const cargo={id:'cargo',name:'Copper',type:'mineral',volume:1.25,value:40};
   const artifact={...CANONICAL_ARTIFACTS[0],appraised:false};
@@ -33,7 +41,7 @@ export function runSaveValidationTests() {
     ['pendingRecommendations',[{starId:1,starName:'Sol',starX:125,starY:100,slot:samplePlanet.slot,planet:samplePlanet,colonyName:'Colony',stardate:'01-01-4620'}]],
     ['bridgeLog',[message]],['systemMessages',[message]],['banterLog',[{speaker:'Pike',text:'Hello',post:'Captain'}]],
     ['artifactsInHold',[artifact]],
-    ['artifactStock',[{stockId:'stock',price:500,artifact}]],
+    ['artifactStock',[{stockId:'stock',price:artifact.basePrice*2,artifact}]],
     ['projectiles',[{id:'p',fromPlayer:true,type:'laser',x:0,y:0,targetX:3,targetY:2,speed:1,damage:20,duration:0.5,maxDuration:1,color:'#0ff'}]],
   ];
   for(const [key,items] of cases) {

@@ -13,12 +13,15 @@ try {
   console.log('Saved Playground configuration: PASS');
 
   for (const [file, entrypoint, label] of [
+    ['/navigation-science.test.tsx','runNavigationScienceTests','Destination gates, stable labels and cockpit door clearance'],
+    ['/onboard-guide.test.tsx','runOnboardGuideTests','Observed onboarding milestones and live equipment diagnostics'],
     ['/gameplay-round2.test.ts','runGameplayRound2Tests','Artifact readings, held-key release and encounter flare origins'],
     ['/cinematic-audio.test.ts','runCinematicAudioTests','Launch audio failure responsiveness and game-clock playback (isolated mock Web Audio)'],
     ['/crew-names.test.ts','runCrewNameTests','Lore-inspired names, exact canonical categories and matching fictional portrait styles'],
     ['/crew-assignments.test.ts','runCrewAssignmentTests','Unique crew duties, legacy repair and casualty succession'],
     ['/presentation-polish.test.ts','runPresentationPolishTests','Contextual guidance and crowded navigation label bounds'],
     ['/save-validation.test.ts','runSaveValidationTests','Malformed and oversized save rejection with legacy compatibility'],
+    ['/save-consistency.test.ts','runSaveConsistencyTests','Catalog, cargo, relic and equipment consistency with earned and legacy compatibility'],
     ['/save-manifest-update.test.ts','runSaveManifestUpdateTests','Targeted manifest updates preserve opaque backup entries exactly'],
     ['/save-render-safety.test.ts','runSaveRenderSafetyTests','Adversarial imported coordinates, bounded rendering and legacy save compatibility'],
     ['/playground-player-count.test.ts','runPlaygroundPlayerCountTests','Bounded development SDK player allocation'],
@@ -38,6 +41,11 @@ try {
     ['/bay-video.test.ts','runBayVideoTests','Configuration-preserving bay videos'],
     ['/armor-coverage.test.ts','runArmorCoverageTests','Actual cumulative three-dimensional tactical hull coverage'],
     ['/armor-style.test.ts','runArmorStyleTests','Tactical armor strength presentation'],
+    ['/shield-effects.test.ts','runShieldEffectsTests','Class 1-5 conformal shield profiles, ripples, recharge and collapse'],
+    ['/phase-b-flight-orbit-bay.test.ts','runPhaseBFlightOrbitBayTests','Class 1-5 flight, gantry, 3D orbit shell and bay nose-brow coaming'],
+    ['/phase-b-combat-scenes.test.ts','runPhaseBCombatScenesTests','Scene shield transitions, descent bow-shock and tactical combat shield/armor FX'],
+    ['/phase-b-instruments-ui.test.tsx','runPhaseBInstrumentsUiTests','Class 1-5 Science, Engineering, MIRA instruments and ship configuration copy'],
+    ['/public-issues-fixes.test.tsx','runPublicIssuesFixesTests','Public bug reports #2-#9 UX, rover, surface Z-order, orbit/dock and armor/banter fixes'],
     ['/personnel.test.ts','runPersonnelTests','Batch training, names, assignment recordings, log filters and idle dance'],
     ['/player-feedback-round2.test.ts','runFeedbackRound2Tests','Adversarial map cameras, atmosphere, docking, ground controls and original terrain'],
     ['/science-runtime.test.ts','runScienceRuntimeTests','Science visibility, contact categories and original-derived flight regression'],

@@ -319,7 +319,13 @@ export function BackgroundMusic({
       audioCtxRef.current = ctx;
       masterGainRef.current = masterGain;
 
-      // Autoplay unlock for mobile/desktop browsers with iOS WebKit silence kickstart
+      // Autoplay unlock for mobile/desktop browsers with iOS WebKit silence kickstart.
+      // Keep listeners attached until ctx.state actually reaches 'running' (Android
+      // Chrome often ignores resume() on touchstart/pointerdown and unlocks on pointerup/click).
+      const unlockEvents = ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'] as const;
+      const cleanupUnlock = () => {
+        for (const type of unlockEvents) window.removeEventListener?.(type, unlock);
+      };
       const unlock = () => {
         // A late click/keydown must not restart a paused or muted score.
         if (!isPlayingRef.current || mutedRef.current || document.hidden) return;
@@ -330,6 +336,12 @@ export function BackgroundMusic({
               if (!isPlayingRef.current || mutedRef.current || document.hidden) {
                 if (ctx.state === 'running') void ctx.suspend().catch(() => {});
                 return;
+              }
+              if (ctx.state === 'running') {
+                cleanupUnlock();
+                if (!sourceNodeRef.current && loopResultRef.current) {
+                  startWebAudioLoop();
+                }
               }
               try {
                 const buf = ctx.createBuffer(1, 1, 22050);
@@ -342,24 +354,16 @@ export function BackgroundMusic({
               }
             })
             .catch(() => {});
-        }
-        if (ctx.state === 'running') {
+        } else if (ctx.state === 'running') {
           cleanupUnlock();
+          if (!sourceNodeRef.current && loopResultRef.current) {
+            startWebAudioLoop();
+          }
         }
-      };
-
-      const cleanupUnlock = () => {
-        window.removeEventListener('pointerdown', unlock);
-        window.removeEventListener('keydown', unlock);
-        window.removeEventListener('touchstart', unlock);
-        window.removeEventListener('click', unlock);
       };
 
       unlockCleanupRef.current = cleanupUnlock;
-      window.addEventListener('pointerdown', unlock, {passive: true});
-      window.addEventListener('keydown', unlock, {passive: true});
-      window.addEventListener('touchstart', unlock, {passive: true});
-      window.addEventListener('click', unlock, {passive: true});
+      for (const type of unlockEvents) window.addEventListener?.(type, unlock, {passive: true});
 
       return ctx;
     } catch {
@@ -443,6 +447,12 @@ export function BackgroundMusic({
 
     if (!url) {
       return;
+    }
+
+    // Create the AudioContext and gesture-unlock listeners before downloading the
+    // multi-megabyte track so an early mobile tap on Start New Mission unlocks it.
+    if (isPlayingRef.current && !mutedRef.current) {
+      getOrCreateContext();
     }
 
     let isCancelled = false;

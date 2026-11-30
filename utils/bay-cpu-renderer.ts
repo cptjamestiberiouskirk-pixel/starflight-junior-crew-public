@@ -4,8 +4,10 @@ const pixelTextures=new WeakMap<object,RasterTexture[]>();
 const frameBuffers=new WeakMap<CanvasRenderingContext2D,{image:ImageData;depth:Float32Array;width:number;height:number}>();
 function texturePixels(image:HTMLImageElement):RasterTexture[]{
  const cached=pixelTextures.get(image);if(cached)return cached;
- const canvas=document.createElement('canvas'),scale=Math.min(1,1024/Math.max(image.width,image.height)),levels:RasterTexture[]=[];
- let width=Math.max(1,Math.round(image.width*scale)),height=Math.max(1,Math.round(image.height*scale));
+ const srcW=image.width||(image as any).naturalWidth||0,srcH=image.height||(image as any).naturalHeight||0;
+ if(srcW<=0||srcH<=0||typeof document==='undefined')return [];
+ const canvas=document.createElement('canvas'),scale=Math.min(1,1024/Math.max(srcW,srcH)),levels:RasterTexture[]=[];
+ let width=Math.max(1,Math.round(srcW*scale)),height=Math.max(1,Math.round(srcH*scale));
  while(true){canvas.width=width;canvas.height=height;const context=canvas.getContext('2d');if(!context)break;
   context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';context.drawImage(image,0,0,width,height);
   const data=context.getImageData(0,0,width,height).data;let opaque=true;for(let i=3;i<data.length;i+=4)if(data[i]!==255){opaque=false;break;}

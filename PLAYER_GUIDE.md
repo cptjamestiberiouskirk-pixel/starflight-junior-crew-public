@@ -108,8 +108,11 @@ to stop issuing thrust. Installed class, condition, fuel and ship mass matter.
 
 ![System flight](docs/screenshots/system-flight.jpg)
 
-Approach a planet until **Orbit** becomes available. Establish orbit before
-orbital surveys or landing. **Leave Orbit** returns to system flight. Crossing
+Approach a planet until **Orbit** becomes available; a green ring marks the
+approach range. Press **Space** or choose **Orbit** to establish orbit before
+orbital surveys or landing. If you picked a planet in **Navigation focus**, Space
+acts on that planet only once you are within its range. **Leave Orbit** returns
+to system flight within that planet's approach range. Crossing
 a system's boundary returns to hyperspace; reaching a star in hyperspace enters
 its system automatically.
 
@@ -204,8 +207,8 @@ can be expensive; plan the ordinary return route first.
 ## Return, trade and improve
 
 Board, ascend, leave orbit and navigate back to Arth and its starport. Approach
-until docking is available and use the docking control. A return waypoint alone
-does not board or dock the ship.
+until docking is available, then press Space or use the docking control. A
+return waypoint alone does not board or dock the ship.
 
 At **Trade Depot**, sell intended cargo, replenish fuel and review artifact/
 specimen options. Ordinary minerals normally resell for less than their purchase

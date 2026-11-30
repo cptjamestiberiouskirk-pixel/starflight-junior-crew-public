@@ -1,4 +1,4 @@
-import {shipConfigurationKey,shipConfigurationURL,prepareConfiguredShip,configuredShipImage,shipArtCacheState,configuredLaserEmitters,clearShipArtCache} from './utils/ship-art';
+import {shipConfigurationKey,shipConfigurationURL,cargoPodPairSpriteCounts,prepareConfiguredShip,configuredShipImage,shipArtCacheState,configuredLaserEmitters,clearShipArtCache} from './utils/ship-art';
 export async function runShipArtTests(){
  let passed=0;const check=(v:boolean,label:string)=>{if(!v)throw new Error(label);passed++;};
  const base={cargoPods:0,armorClass:0,laserClass:0,missileClass:0};
@@ -12,6 +12,13 @@ export async function runShipArtTests(){
   check(p.every(x=>x.x<0&&Math.abs(x.y)<301),'Emitter points remain at their original wing hardpoints');
   const small=configuredLaserEmitters(tier,108.7);check(small.every((x,i)=>Math.abs(x.x-p[i].x*.1)<.001),'Emitter scale agrees with the complete sprite frame');
  }
+ check(JSON.stringify(cargoPodPairSpriteCounts(0))===JSON.stringify({topCargo:0,bottomCargo:0}),'Zero pods uses bare c00 sprite');
+ check(JSON.stringify(cargoPodPairSpriteCounts(1))===JSON.stringify({topCargo:1,bottomCargo:1}),'Single pod places rear port c01');
+ check(JSON.stringify(cargoPodPairSpriteCounts(2))===JSON.stringify({topCargo:1,bottomCargo:9}),'Two pods pair rear port c01 with rear starboard c09');
+ check(JSON.stringify(cargoPodPairSpriteCounts(3))===JSON.stringify({topCargo:2,bottomCargo:9}),'Three pods advance second port c02 with rear starboard c09');
+ check(JSON.stringify(cargoPodPairSpriteCounts(4))===JSON.stringify({topCargo:2,bottomCargo:10}),'Four pods form two symmetric rear pairs');
+ check(JSON.stringify(cargoPodPairSpriteCounts(15))===JSON.stringify({topCargo:15,bottomCargo:15}),'Fifteen pods uses native c15 sprite');
+ check(JSON.stringify(cargoPodPairSpriteCounts(16))===JSON.stringify({topCargo:16,bottomCargo:16}),'Sixteen pods uses native c16 sprite');
  check(configuredLaserEmitters(0,1087).length===0,'No visual beams for an absent laser');
  const originalImage=globalThis.Image;
  const instances:FakeImage[]=[];

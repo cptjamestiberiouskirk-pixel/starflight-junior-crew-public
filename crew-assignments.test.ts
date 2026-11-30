@@ -1,4 +1,5 @@
-import {CREW_ROLES,uniqueCrewAssignments,hasDuplicateCrewAssignments,crewAssignmentAllowed,certifiedCrewAssignments,crewAssignmentValue,crewAssignmentSkillLabel,recommendedCrewForRole,type CrewAssignments} from './utils/crew-assignments';
+import {CREW_ROLES,uniqueCrewAssignments,hasDuplicateCrewAssignments,crewAssignmentAllowed,certifiedCrewAssignments,crewAssignmentValue,crewAssignmentSkillLabel,recommendedCrewForRole,autoAssignCrewPosts,type CrewAssignments} from './utils/crew-assignments';
+import {missingStarterCrewRaces,pickRandomRecruitSpecies} from './utils/personnel';
 import {crewAssignmentsAfterLoss} from './utils/maintenance';
 import {findCrewSpeaker} from './utils/crew-speakers';
 
@@ -78,5 +79,22 @@ export function runCrewAssignmentTests() {
     check(JSON.stringify(posts)===JSON.stringify(Object.fromEntries(CREW_ROLES.map((role,index)=>[role,`crew-${index}`]))),'Succession leaves the old assignment checkpoint untouched');
   }
   check(certifiedCrewAssignments(roster.map(member=>({...member,alive:false})),posts)===0,'Dead crew never certify launch');
+  check(JSON.stringify(missingStarterCrewRaces([]))===JSON.stringify(['Human','Human','Velox','Velox','Thrynn','Elowan']),'Empty roster yields all-trainable 6-specialist starter crew');
+  check(missingStarterCrewRaces([{race:'Human',alive:true}]).length===5,'Existing living recruit reduces starter top-up to 5');
+  check(missingStarterCrewRaces(Array.from({length:6},()=>({race:'Human' as const,alive:true}))).length===0,'Full 6-living roster needs 0 starter recruits');
+  check(missingStarterCrewRaces(Array.from({length:24},(_,i)=>({race:'Human' as const,alive:i<2}))).length===1,'25-file roster ceiling bounds starter top-up');
+  check(['Human','Velox','Thrynn','Elowan','Android'].includes(pickRandomRecruitSpecies(()=>0.99)),'Random species helper stays within playable races');
+  const starterRoster=[
+    {id:'h1',alive:true,vitality:100,skills:{science:50,navigation:30,engineering:30,communications:30,medicine:30}},
+    {id:'e1',alive:true,vitality:100,skills:{science:10,navigation:30,engineering:10,communications:50,medicine:50}},
+    {id:'v1',alive:true,vitality:100,skills:{science:30,navigation:50,engineering:50,communications:0,medicine:0}},
+    {id:'t1',alive:true,vitality:100,skills:{science:30,navigation:30,engineering:30,communications:50,medicine:0}},
+    {id:'h2',alive:true,vitality:100,skills:{science:50,navigation:30,engineering:30,communications:30,medicine:30}},
+    {id:'v2',alive:true,vitality:100,skills:{science:30,navigation:50,engineering:50,communications:0,medicine:0}},
+  ];
+  const autoSeated=autoAssignCrewPosts(starterRoster,vacant);
+  check(certifiedCrewAssignments(starterRoster,autoSeated)===6,'Auto-assign staffs all six distinct bridge roles');
+  check(autoSeated.Doctor==='e1'&&autoSeated.Communications==='t1','Specialist-first order seats Elowan as Doctor and Thrynn as Comms even when Elowan precedes Thrynn');
+  check((autoSeated['Science Officer']==='h1'||autoSeated['Science Officer']==='h2')&&(autoSeated.Captain==='h1'||autoSeated.Captain==='h2'),'Humans take Captain and Science Officer');
   return {passed,failed,results};
 }

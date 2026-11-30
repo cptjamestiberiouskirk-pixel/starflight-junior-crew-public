@@ -1,9 +1,9 @@
 {
+  "evidenceDate": "2026-11-29",
   "build": {
-    "entry": "assets/index-C_vWg3IU.js",
-    "sha256": "45a135db37cce8d6bbcdb8c37813368ae26b4e76bdc5582a520cab8789ff35cf"
+    "entry": "assets/index-DD7y_D2C.js",
+    "sha256": "d88b8aa4dac6ba8af1f8669cc91da667c3941261144cfe1ade2648944f50ae58"
   },
-  "evidenceDate": "2026-11-08",
-  "scope": "Maintainer's accepted private tester: completed exploration, guidance and persistence fixes. Source passed 63,148 assertions, typecheck and build-resource checks. November 11 docked stability and cold restart passed. This identifies an optimized private build, not a public Windows download; fresh source builds without the optional image cache use PNG originals and may have a different entry hash.",
-  "evidence": "docs/VERIFICATION_2026-11-11-SOURCE.md"
+  "scope": "Private verified tester: public bug reports #2-#9 fixes (Title empty-slot Continue disabled + Start New Mission focus, Personnel recruit scroll-into-view, Docking Bay Vessel Name card, manual Save to Slot X toast vs Autosaved, Class 0 Standard Hull 250 pts buy/sell & 250->500 upgrade comparison, Arth subterranean shelter scan note, Leave Orbit circular range offset, Star System Space Orbit/Dock with Navigation focus rule & approach range ring, landed starship Z-order above surface crystals, rover held-key clear on deploy/board, retired mismatched break_orbit banter lines with preserved voice hashes, and Node 22.12+/controls/FAQ docs) atop the Class 1-5 armor & conformal shield overhaul build. Typecheck, security guards, all 49 unit suites (65,572 assertions), production build/resource checks, 10-check Playwright verification (with pre-fix negative controls), and clean background System/session 0 Windows Sandbox verification (17/17 checks, cold restart) passed.",
+  "evidence": "artifacts/windows-tester-20261129-public-issues-r3b/REPORT.md"
 }

@@ -23,6 +23,15 @@ different authored endings for the selected style while retaining neutral portra
 classification. These are creative naming preferences, not alien biological rules.
 Choose the source, species and style, then press **Generate name**; changing an
 option alone preserves the current draft rather than renaming a typed recruit.
+Inside the Create dialog, **Randomize all** picks a random species, unique name,
+and portrait together, while **Cycle face** steps through all sixteen portraits
+for the selected species under Automatic match or Neutral / any (or strictly
+within Masculine or Feminine portraits when that style is selected in the
+dropdown) without changing the current name. On the main
+Personnel bar, **[+ Crew (6)]** (or **[+ Fill Crew (N)]** when one to five
+living officers already exist) enlists a role-balanced trainable starter lineup
+(two Human, two Velox, one Thrynn, one Elowan) up to six living officers, and
+**[+ Random]** enlists one random recruit at a time up to the 25-file limit.
 
 Names retain the existing 14-character limit. Generation is local and requires
 no online service or credits. Recruitment limits, costs, species skills, recorded
@@ -42,7 +51,7 @@ Android artwork. Unclassified alien designs remain neutral. Neutral names can
 use any portrait; where a requested presentation has no artwork, existing neutral
 art is retained. These are visual pairing preferences, not biological traits or
 gameplay statistics. Existing saved crew portraits are never reshuffled or
-reclassified during load. No artwork or voice recording was regenerated.
+reclassified during load. The original five species atlases and all voice recordings are preserved; fifteen normalized animated character atlases per species provide sixteen total portraits per species.
 
 The larger recruit dialog uses the full game overlay rather than being clipped
 by the Personnel panel. It scrolls on compact screens, keeping every field and

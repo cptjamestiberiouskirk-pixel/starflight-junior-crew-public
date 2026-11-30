@@ -1,4 +1,5 @@
 import {drawConfiguredShip} from './ship-art';
+import {drawConformalShield, shieldAppearance} from './shield-effects';
 import {controlOwnsKey} from './keyboard-input';
 import {createMiningLaserSound,prepareMiningAudio} from './mining-audio';
 import {BayLaunchSound} from './cinematic-audio';
@@ -419,11 +420,31 @@ class GameAudio {
   private volume = 0.6; // master volume, 0..1
 
   constructor() {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('playground-mute', (e: Event) => {
         const customEvent = e as CustomEvent<{muted: boolean}>;
         this.setMuted(customEvent.detail.muted);
       });
+      // Prime and unlock the SFX AudioContext on the earliest valid mobile/desktop gesture.
+      const events = ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'] as const;
+      const cleanup = () => {
+        for (const type of events) window.removeEventListener?.(type, prime);
+      };
+      const prime = () => {
+        if (this.muted || this.volume <= 0 || (typeof document !== 'undefined' && document.hidden)) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        if (ctx.state === 'running') {
+          cleanup();
+          return;
+        }
+        if (ctx.state === 'suspended') {
+          void ctx.resume().then(() => {
+            if (this.ctx?.state === 'running') cleanup();
+          }).catch(() => {});
+        }
+      };
+      for (const type of events) window.addEventListener(type, prime, {passive: true});
     }
   }
 
@@ -462,18 +483,26 @@ class GameAudio {
     return this.ctx;
   }
 
-  /** Resume the context on the first user gesture (one-shot). */
+  /** Resume the context on user gestures until running. */
   private attachUnlock() {
-    if (typeof window === 'undefined') return;
-    const unlock = () => {
-      void this.ctx?.resume().catch(() => {});
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-      window.removeEventListener('touchstart', unlock);
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    const events = ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'] as const;
+    const cleanup = () => {
+      for (const type of events) window.removeEventListener?.(type, unlock);
     };
-    window.addEventListener('pointerdown', unlock);
-    window.addEventListener('keydown', unlock);
-    window.addEventListener('touchstart', unlock);
+    const unlock = () => {
+      if (!this.ctx || this.muted || this.volume <= 0) return;
+      if (this.ctx.state === 'running') {
+        cleanup();
+        return;
+      }
+      if (this.ctx.state === 'suspended') {
+        void this.ctx.resume().then(() => {
+          if (this.ctx?.state === 'running') cleanup();
+        }).catch(() => {});
+      }
+    };
+    for (const type of events) window.addEventListener(type, unlock, {passive: true});
   }
 
   /** Manually resume the context — call from a click handler if needed. */
@@ -1420,6 +1449,14 @@ export interface UnifiedPlayerShipConfig {
   missileClass?: number;
   laserClass?: number;
   armorClass?: number;
+  shieldClass?: number;
+  shieldRatio?: number;
+  irisProgress?: number;
+  nebulaDissolve?: number;
+  rechargeProgress?: number;
+  gantryPreview?: boolean;
+  overrideShieldRx?: number;
+  overrideShieldRy?: number;
   nowSec?: number;
   label?: string;
 }
@@ -1466,6 +1503,14 @@ export function drawUnifiedPlayerShip(
   let misClass: number;
   let lasClass: number;
   let armClass: number;
+  let shieldClass: number | undefined;
+  let shieldRatio: number | undefined;
+  let irisProgress: number | undefined;
+  let nebulaDissolve: number | undefined;
+  let rechargeProgress: number | undefined;
+  let gantryPreview: boolean | undefined;
+  let overrideShieldRx: number | undefined;
+  let overrideShieldRy: number | undefined;
   let timeSec: number;
   let shipLabel: string | undefined;
   let thrustLevel:number|undefined;
@@ -1488,6 +1533,14 @@ export function drawUnifiedPlayerShip(
     misClass = cfg.missileClass ?? 0;
     lasClass = cfg.laserClass ?? 0;
     armClass = cfg.armorClass ?? 0;
+    shieldClass = cfg.shieldClass;
+    shieldRatio = cfg.shieldRatio;
+    irisProgress = cfg.irisProgress;
+    nebulaDissolve = cfg.nebulaDissolve;
+    rechargeProgress = cfg.rechargeProgress;
+    gantryPreview = cfg.gantryPreview;
+    overrideShieldRx = cfg.overrideShieldRx;
+    overrideShieldRy = cfg.overrideShieldRy;
     timeSec = cfg.nowSec ?? performance.now() / 1000;
     shipLabel = cfg.label;
     thrustLevel=cfg.engineThrust===undefined?undefined:Math.max(0,Math.min(1,cfg.engineThrust));
@@ -1511,6 +1564,9 @@ export function drawUnifiedPlayerShip(
     timeSec = nowSec ?? performance.now() / 1000;
     shipLabel = label;
   }
+
+  const effectiveShieldClass = shieldClass !== undefined ? shieldClass : (shields ? 1 : 0);
+  const effectiveIris = irisProgress !== undefined ? irisProgress : (shields && !nebula ? 1 : 0);
 
   // When zoomed out so far that ship would be < 6 pixels, draw it as a 6-pixel marker with its label
   if (length < 6) {
@@ -1539,8 +1595,8 @@ export function drawUnifiedPlayerShip(
     }
 
     // Shield bubble if shields active
-    if (shields && !nebula) {
-      ctx.strokeStyle = 'rgba(0, 240, 255, 0.88)';
+    if (shields && !nebula && (shieldRatio ?? 1) > 0 && effectiveIris > 0.01) {
+      ctx.strokeStyle = shieldAppearance(effectiveShieldClass || 1).primaryColor;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
@@ -1620,7 +1676,7 @@ export function drawUnifiedPlayerShip(
     }
   }
 
-  // 5. Nebula Outline / Glow Tint inside nebulae (proportional)
+  // 5. Nebula Outline / Glow Tint inside nebulae (surrounding entire hull & aft wings)
   if (nebula) {
     ctx.save();
     ctx.strokeStyle = 'rgba(217, 70, 239, 0.9)';
@@ -1628,30 +1684,27 @@ export function drawUnifiedPlayerShip(
     ctx.shadowBlur = Math.max(2, Math.min(10, shipW * 0.15));
     ctx.lineWidth = Math.max(0.6, Math.min(2.5, shipW * 0.035));
     ctx.beginPath();
-    ctx.ellipse(0, 0, shipW * 0.52, shipH * 0.52, 0, 0, Math.PI * 2);
+    ctx.ellipse(shipW * 0.005, 0, shipW * 0.72, shipH * 0.9, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.restore();
   }
 
-  // 6. Deflector Shield Bubble (tightly around the hull)
-  if (shields && !nebula) {
-    const pShieldPulse = Math.sin(timeSec * 5) * (shipW * 0.02);
-    const shieldRadius = shipW * 0.53 + pShieldPulse;
-    ctx.strokeStyle = 'rgba(0, 240, 255, 0.88)';
-    ctx.shadowColor = '#00f0ff';
-    ctx.shadowBlur = Math.max(2, Math.min(10, shipW * 0.18));
-    ctx.lineWidth = Math.max(0.6, Math.min(2.5, shipW * 0.035));
-    ctx.beginPath();
-    ctx.arc(0, 0, shieldRadius, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(0, 240, 255, 0.08)';
-    ctx.beginPath();
-    ctx.arc(0, 0, shieldRadius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.shadowBlur = 0;
-  }
+  // 6. Hull-Conformal Deflector Shield Field (Classes 1-5)
+  drawConformalShield({
+    ctx,
+    shieldClass: effectiveShieldClass,
+    shipWidth: shipW,
+    shipHeight: shipH,
+    overrideRx: overrideShieldRx,
+    overrideRy: overrideShieldRy,
+    chargeRatio: shieldRatio ?? 1,
+    irisProgress: effectiveIris,
+    nebulaDissolve: nebulaDissolve ?? 0,
+    rechargeProgress,
+    nowSec: timeSec,
+    gantryPreview,
+  });
 
   ctx.restore();
 
@@ -1662,7 +1715,7 @@ export function drawUnifiedPlayerShip(
     ctx.fillStyle = '#38bdf8';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
-    ctx.fillText(shipLabel, posX, posY - Math.max(10, length * 0.6));
+    ctx.fillText(shipLabel, posX, posY - Math.max(12, length * 0.76));
     ctx.restore();
   }
 }

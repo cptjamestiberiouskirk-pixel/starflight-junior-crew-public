@@ -1,12 +1,16 @@
-import {compassBearing,placePlanetLabel,type LabelBox} from './utils/presentation-polish';
+import {compassBearing,type LabelBox} from './utils/presentation-polish';
+import {StablePlanetLabels} from './utils/stable-planet-labels';
+import {drawStellarDisc} from './utils/stellar-art';
+import {COCKPIT_BAY_SECONDS} from './utils/cockpit-bay';
 import { renderGameInterface } from './GameInterface';
-import {uniqueCrewAssignments,hasDuplicateCrewAssignments,certifiedCrewAssignments,crewAssignmentAllowed} from './utils/crew-assignments';
+import {freshTutorialSave,recoverTutorialSave,type TutorialSave} from './utils/tutorial-save';
+import {CREW_ROLES,uniqueCrewAssignments,hasDuplicateCrewAssignments,certifiedCrewAssignments,crewAssignmentAllowed,type CrewAssignments as CrewAssignmentMap} from './utils/crew-assignments';
 import {concourseDanceSprite} from './utils/concourse-sprites';
 import {generateRecruitName,availableCrewNames,canonicalNamePresentation,recruitNamePresentation,type NameMode,type NameStyle,type GeneratedCrewName} from './utils/crew-names';
 import {BayVideoPlayer} from './utils/bay-video';
 import CrewTraining from './components/CrewTraining';
 import BridgeLogFilters from './components/BridgeLogFilters';
-import {planCrewTraining,generateCrewName,NAME_POOLS,assignmentVoiceLine,concourseDanceFrame,CONCOURSE_DANCE_DELAY,isConcourseMoveKey,filterBridgeMessages,type NameSource} from './utils/personnel';
+import {planCrewTraining,generateCrewName,NAME_POOLS,assignmentVoiceLine,concourseDanceFrame,CONCOURSE_DANCE_DELAY,isConcourseMoveKey,filterBridgeMessages,missingStarterCrewRaces,pickRandomRecruitSpecies,type NameSource} from './utils/personnel';
 import {drawSensorSweep} from './utils/scan-effects';
 import {starmapView} from './utils/starmap-view';
 import {clampGroundZoom,groundShipAnchor,returnToShipAvailable,surfacePickupAvailable,miningActionAvailable} from './utils/surface-presentation';
@@ -26,6 +30,7 @@ import {drawConfiguredShip,prepareConfiguredShip,configuredLaserEmitters} from '
 import {shipExhaustNozzles,projectileColor} from './utils/space-rendering';
 import {BAY_LAUNCH_SECONDS,cinematicProgress} from './utils/bay-flight';
 import {drawBayDeparture,prepareBay,bayReady} from './utils/bay-renderer';
+import {drawBayCargo} from './utils/bay-cargo-prop';
 import {drawLandingGear,drawLandingRamp} from './utils/landing-gear';
 import { MINERAL_CATALOG, marketCommodities, clampPurchaseQuantity, saleQuantity, interestCheckpoint, type TradeCommodity } from './utils/economy';
 import {encounterDriveStep,stoppedEncounterDrive,enginesAvailable} from './utils/encounter-drive';
@@ -128,7 +133,28 @@ import { useFrameState } from './utils/frame-state';
 import { advanceSurfaceWeather, surfaceWeatherKind, type SurfaceWeatherParticle } from './utils/surface-weather';
 import { adjustCargoStock, canRemoveCargoPod, consumeFuel, fitCargo, isCrystalArtifact, newMissionDestination, planetKey, roverCommand, shipCargoVolume, survivingPlanets } from './utils/gameplay-rules';
 import { createSafeStorage } from './utils/storage';
-import { projectileArrival, resolveShipHit } from './utils/combat-rules';
+import { projectileArrival, resolveShipHit, type ShipDefense } from './utils/combat-rules';
+import { armorAppearance } from './utils/armor-style';
+import {
+  drawConformalShield,
+  conformalShieldEnvelope,
+  conformalShieldPoint,
+  advanceShieldTransition,
+  createShieldImpactRipple,
+  advanceShieldImpactRipples,
+  drawShieldImpactRipple,
+  createShieldRechargePulse,
+  advanceShieldRechargePulse,
+  createShieldCollapseBurst,
+  advanceShieldCollapseBursts,
+  drawShieldCollapseBurst,
+  armorImpactVisual,
+  shieldAppearance,
+  type ShieldTransitionState,
+  type ShieldImpactRipple,
+  type ShieldRechargePulse,
+  type ShieldCollapseBurst,
+} from './utils/shield-effects';
 import { advanceHealth, repairPercentageRate, crewHealingRate, fieldRepairCost, crewAssignmentsAfterLoss, assignedCrew } from './utils/maintenance';
 import { advanceLifeform, stunnerTarget, recoverRuinArtifact, recoveredCargo, landingRequirements } from './utils/surface-rules';
 import { refillPlanetSurface, returnArtifactToSite } from './utils/surface-progress';
@@ -655,225 +681,6 @@ export function getPreparedRunCanvases(img: HTMLImageElement | null | undefined)
  * uniform aspect-ratio preservation (~1087:602 ~ 1.8:1), proper centering and margins.
  */
 
-// Module-level cache of offscreen armor tile canvases per armorClass (1 to 5)
-const cachedArmorTileCanvases = new Map<number, HTMLCanvasElement>();
-let cachedArmorHullImg: any = null;
-let cachedSweepCanvas: HTMLCanvasElement | null = null;
-
-export function getCachedArmorTileCanvas(
-  arg1: HTMLImageElement | number | null | undefined,
-  arg2: HTMLImageElement | number | null | undefined,
-): HTMLCanvasElement | null {
-  const hullImg = (arg1 && typeof arg1 === 'object') ? arg1 as HTMLImageElement : (arg2 && typeof arg2 === 'object') ? arg2 as HTMLImageElement : null;
-  const armorClass = typeof arg1 === 'number' ? arg1 : typeof arg2 === 'number' ? arg2 : 0;
-  if (armorClass <= 0 || !hullImg) return null;
-
-  if (hullImg.complete && hullImg.naturalWidth > 0 && cachedArmorHullImg === hullImg && cachedArmorTileCanvases.has(armorClass)) {
-    return cachedArmorTileCanvases.get(armorClass) || null;
-  }
-
-  if (hullImg.complete && hullImg.naturalWidth > 0) {
-    cachedArmorTileCanvases.clear();
-    cachedArmorHullImg = hullImg;
-  }
-
-  if (typeof document === 'undefined') return null;
-
-  const W = (hullImg.naturalWidth > 0) ? hullImg.naturalWidth : 1087;
-  const H = (hullImg.naturalHeight > 0) ? hullImg.naturalHeight : 602;
-  const cx = W / 2; // 543.5
-  const cy = H / 2; // 301
-  const engineCutoffX = cx - 0.39 * W; // ~119.57
-
-  // Read pixel data to create exact armorable hull mask
-  const offscreen = document.createElement('canvas');
-  offscreen.width = W;
-  offscreen.height = H;
-  const offCtx = offscreen.getContext('2d', { willReadFrequently: true });
-  if (!offCtx) return null;
-
-  let imgData: ImageData | null = null;
-  if (hullImg.complete && hullImg.naturalWidth > 0) {
-    try {
-      offCtx.drawImage(hullImg, 0, 0, W, H);
-      imgData = offCtx.getImageData(0, 0, W, H);
-    } catch (e) {
-      // If getImageData fails due to CORS or security, fallback to shape mask
-    }
-  }
-
-  const isArmorablePixel = (px: number, py: number): boolean => {
-    if (px < 0 || px >= W || py < 0 || py >= H) return false;
-    if (px < engineCutoffX) return false; // engines excluded
-    if (!imgData) {
-      const nx = (px - cx) / (W * 0.44);
-      const ny = (py - cy) / (H * 0.44);
-      return nx * nx + ny * ny <= 1.0 && px <= W * 0.95;
-    }
-    const idx = (py * W + px) * 4;
-    const a = imgData.data[idx + 3];
-    if (a <= 40) return false;
-    const r = imgData.data[idx];
-    const g = imgData.data[idx + 1];
-    const b = imgData.data[idx + 2];
-    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    if (lum < 64) return false; // dark vents, nozzles, windows stay visible
-    return true;
-  };
-
-  interface TileInfo {
-    gx: number;
-    gy: number;
-    centerX: number;
-    centerY: number;
-  }
-
-  const validTiles: TileInfo[] = [];
-
-  // Rows symmetric around centerline cy = 301:
-  // Row 0 below centerline: gy = 302 (tile is 302..323)
-  // Row -1 above centerline: gy = 278 (tile is 278..299)
-  // 2-pixel grout line at [300, 301]
-  const rowList: number[] = [];
-  for (let gy = 302; gy + 22 <= H; gy += 24) rowList.push(gy);
-  for (let gy = 278; gy >= 0; gy -= 24) rowList.push(gy);
-
-  for (let gx = 0; gx + 22 <= W; gx += 24) {
-    for (const gy of rowList) {
-      let armorableCount = 0;
-      for (let py = gy; py < gy + 22; py++) {
-        for (let px = gx; px < gx + 22; px++) {
-          if (isArmorablePixel(px, py)) {
-            armorableCount++;
-          }
-        }
-      }
-
-      // A tile counts if at least 60% of its 22x22 area (484) is armorable hull
-      if (armorableCount / 484 >= 0.60) {
-        validTiles.push({
-          gx,
-          gy,
-          centerX: gx + 11,
-          centerY: gy + 11,
-        });
-      }
-    }
-  }
-
-  // Order valid tiles from nose backwards: largest x first; on equal x, closest to centerline first
-  validTiles.sort((a, b) => {
-    if (b.centerX !== a.centerX) {
-      return b.centerX - a.centerX;
-    }
-    const distA = Math.abs(a.centerY - cy);
-    const distB = Math.abs(b.centerY - cy);
-    if (distA !== distB) {
-      return distA - distB;
-    }
-    return a.gy - b.gy;
-  });
-
-  const totalTiles = validTiles.length;
-
-  // Mask canvas for cutting tiles with destination-in
-  const maskCanvas = document.createElement('canvas');
-  maskCanvas.width = W;
-  maskCanvas.height = H;
-  const maskCtx = maskCanvas.getContext('2d');
-  if (maskCtx) {
-    if (imgData) {
-      const maskData = maskCtx.createImageData(W, H);
-      for (let py = 0; py < H; py++) {
-        for (let px = 0; px < W; px++) {
-          const idx = (py * W + px) * 4;
-          if (isArmorablePixel(px, py)) {
-            maskData.data[idx] = 255;
-            maskData.data[idx + 1] = 255;
-            maskData.data[idx + 2] = 255;
-            maskData.data[idx + 3] = 255;
-          } else {
-            maskData.data[idx + 3] = 0;
-          }
-        }
-      }
-      maskCtx.putImageData(maskData, 0, 0);
-    } else {
-      maskCtx.fillStyle = '#ffffff';
-      maskCtx.beginPath();
-      maskCtx.ellipse(cx, cy, W * 0.44, H * 0.44, 0, 0, Math.PI * 2);
-      maskCtx.fill();
-    }
-  }
-
-  const classColors: Record<number, { r: number; g: number; b: number }> = {
-    1: { r: 148, g: 163, b: 184 }, // #94a3b8 steel grey
-    2: { r: 100, g: 116, b: 139 }, // #64748b slate
-    3: { r: 192, g: 132, b: 252 }, // #c084fc violet
-    4: { r: 56, g: 189, b: 248 },  // #38bdf8 sky blue
-    5: { r: 250, g: 204, b: 21 },  // #facc15 gold
-  };
-
-  const gunmetal = { r: 30, g: 41, b: 59 }; // #1e293b
-
-  for (let cl = 1; cl <= 5; cl++) {
-    const tileCount = cl === 5 ? totalTiles : Math.round(totalTiles * cl * 0.2);
-    const chosenTiles = validTiles.slice(0, tileCount);
-
-    const tileCanvas = document.createElement('canvas');
-    tileCanvas.width = W;
-    tileCanvas.height = H;
-    const tCtx = tileCanvas.getContext('2d');
-    if (!tCtx) continue;
-
-    tCtx.globalAlpha = 0.90;
-
-    // Dark grout lines (#0f172a at 70%)
-    tCtx.fillStyle = 'rgba(15, 23, 42, 0.70)';
-    for (const t of chosenTiles) {
-      tCtx.fillRect(t.gx - 1, t.gy - 1, 24, 24);
-    }
-
-    const cCol = classColors[cl] || classColors[1];
-    const baseR = Math.round(cCol.r * 0.55 + gunmetal.r * 0.45);
-    const baseG = Math.round(cCol.g * 0.55 + gunmetal.g * 0.45);
-    const baseB = Math.round(cCol.b * 0.55 + gunmetal.b * 0.45);
-
-    for (let i = 0; i < chosenTiles.length; i++) {
-      const t = chosenTiles[i];
-      const hash = ((t.gx * 374761393 + t.gy * 668265263) ^ (i * 311)) & 0xffff;
-      const variation = ((hash % 100) / 100 - 0.5) * 0.12; // -6% to +6%
-
-      const r = Math.min(255, Math.max(0, Math.round(baseR * (1 + variation))));
-      const g = Math.min(255, Math.max(0, Math.round(baseG * (1 + variation))));
-      const b = Math.min(255, Math.max(0, Math.round(baseB * (1 + variation))));
-
-      // Tile body
-      tCtx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-      tCtx.fillRect(t.gx, t.gy, 22, 22);
-
-      // 1-pixel light edge on upper-left
-      tCtx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-      tCtx.fillRect(t.gx, t.gy, 22, 1);
-      tCtx.fillRect(t.gx, t.gy, 1, 22);
-
-      // 1-pixel dark edge on lower-right
-      tCtx.fillStyle = 'rgba(15, 23, 42, 0.65)';
-      tCtx.fillRect(t.gx, t.gy + 21, 22, 1);
-      tCtx.fillRect(t.gx + 21, t.gy, 1, 22);
-    }
-
-    // Cut the tile canvas to the armorable hull mask using globalCompositeOperation = 'destination-in'
-    tCtx.globalCompositeOperation = 'destination-in';
-    tCtx.drawImage(maskCanvas, 0, 0);
-    tCtx.globalCompositeOperation = 'source-over';
-
-    cachedArmorTileCanvases.set(cl, tileCanvas);
-  }
-
-  return cachedArmorTileCanvases.get(armorClass) || null;
-}
-
 export function renderGantryShipCanvas(
   canvas: HTMLCanvasElement | null,
   assets: Record<string, HTMLImageElement | null>,
@@ -917,6 +724,8 @@ export function renderGantryShipCanvas(
   ctx.imageSmoothingQuality = 'high';
 
   ctx.clearRect(0, 0, panelWidth, panelHeight);
+
+  if(canvas.dataset?.gantryRole==='docking')drawBayCargo(ctx,panelWidth,panelHeight);
 
   // Native dimensions from ship hull asset (~1087 x 602)
   const nativeW = (shipHullImg && shipHullImg.naturalWidth > 0) ? shipHullImg.naturalWidth : 1087;
@@ -1323,28 +1132,25 @@ export function renderGantryShipCanvas(
     });
   }
 
-  // 6. Modular Shield Generator Field
-  // When shields are installed: drawn exactly 14px inside the amber ring (bubbleRx, bubbleRy).
-  // When shields are not installed: no cyan bubble is drawn, ring and pad stay identical.
+  // 6. Modular Shield Generator Field (Class 1-5 Conformal Preview bounded to exact bubbleRx/bubbleRy)
+  // When shields are installed: drawn strictly 14px inside the amber ring (bubbleRx, bubbleRy).
+  // When shields are not installed: no shield field is drawn, ring and pad stay identical.
   if (shieldClass > 0) {
-    ctx.save();
-    // Faint translucent cyan fill matching deflector bubble in space
-    ctx.fillStyle = 'rgba(0, 240, 255, 0.08)';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, bubbleRx, bubbleRy, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Glowing cyan outline: higher shield class makes the outline slightly brighter and thicker, not larger
-    const outlineAlpha = Math.min(1.0, 0.65 + shieldClass * 0.07);
-    ctx.strokeStyle = `rgba(0, 240, 255, ${outlineAlpha})`;
-    ctx.shadowColor = '#00f0ff';
-    ctx.shadowBlur = 8 + shieldClass * 2;
-    ctx.lineWidth = 1.4 + shieldClass * 0.35;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, bubbleRx, bubbleRy, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.restore();
+    drawConformalShield({
+      ctx,
+      shieldClass,
+      shipWidth: shipW,
+      shipHeight: shipH,
+      overrideRx: bubbleRx,
+      overrideRy: bubbleRy,
+      gantryPreview: true,
+      nowSec: typeof performance !== 'undefined' ? performance.now() / 1000 : 0,
+      recordDataset: true,
+    });
+  } else if (canvas.dataset) {
+    canvas.dataset.shieldTier = '0';
+    canvas.dataset.shieldBand = 'none';
+    delete canvas.dataset.shieldColor;
   }
 
   ctx.restore();
@@ -1734,15 +1540,419 @@ export interface TacticalExplosion {
   shockwave: boolean;
 }
 
-export interface TacticalShieldRipple {
+export type TacticalRippleEntry = ShieldImpactRipple & { isAlien?: boolean };
+export type TacticalCollapseEntry = ShieldCollapseBurst & { isAlien?: boolean };
+
+export interface TacticalArmorFlash {
   x: number;
   y: number;
-  radius: number;
-  maxRadius: number;
+  angle: number;
+  armorClass: number;
+  flashColor: string;
+  primarySpark: string;
+  secondarySpark: string;
+  latticeDisperse: boolean;
   life: number;
   maxLife: number;
-  color: string;
+}
+
+export function alienVisualShieldTier(maxShields: number): number {
+  if (!Number.isFinite(maxShields) || maxShields <= 0) return 0;
+  return Math.max(1, Math.min(5, Math.ceil(maxShields / 500)));
+}
+
+export function alienVisualArmorTier(armorPoints: number): number {
+  if (!Number.isFinite(armorPoints) || armorPoints < 250) return 0;
+  return Math.min(5, Math.floor((armorPoints - 250) / 250) + 1);
+}
+
+export function createArmorImpactFx(input: {
+  x: number;
+  y: number;
   angle: number;
+  armorClass: number;
+}): { sparks: TacticalSpark[]; flash: TacticalArmorFlash } {
+  const vis = armorImpactVisual(input.armorClass);
+  const count = vis.sparkCount;
+  const baseAngle = Number.isFinite(input.angle) ? input.angle : 0;
+  const sparks: TacticalSpark[] = [];
+  for (let i = 0; i < count; i++) {
+    const frac = count > 1 ? i / (count - 1) - 0.5 : 0;
+    const jitter = Math.sin(i * 17.31 + vis.tier * 5.7) * 0.22;
+    const dir = baseAngle + frac * 1.9 + jitter;
+    const speed = 4.2 + ((i * 7 + vis.tier * 3) % 6) * 1.15;
+    sparks.push({
+      x: input.x,
+      y: input.y,
+      vx: Math.cos(dir) * speed,
+      vy: Math.sin(dir) * speed,
+      life: 0,
+      maxLife: 0.36 + (i % 4) * 0.08,
+      color: i % 2 === 0 ? vis.primarySpark : vis.secondarySpark,
+      size: 1.5 + (i % 3) * 0.65 + vis.tier * 0.12,
+    });
+  }
+  const flash: TacticalArmorFlash = {
+    x: input.x,
+    y: input.y,
+    angle: baseAngle,
+    armorClass: vis.tier,
+    flashColor: vis.flashColor,
+    primarySpark: vis.primarySpark,
+    secondarySpark: vis.secondarySpark,
+    latticeDisperse: vis.latticeDisperse,
+    life: 0,
+    maxLife: vis.latticeDisperse ? 0.42 : 0.26,
+  };
+  return { sparks, flash };
+}
+
+export function advanceArmorImpactFlashes(
+  flashes: readonly TacticalArmorFlash[],
+  dtSec: number,
+): TacticalArmorFlash[] {
+  const dt = Number.isFinite(dtSec) ? Math.max(0, dtSec) : 0;
+  const out: TacticalArmorFlash[] = [];
+  for (const fl of flashes) {
+    const life = fl.life + dt;
+    if (life < fl.maxLife) out.push({ ...fl, life });
+  }
+  return out;
+}
+
+export function drawArmorImpactFlash(
+  ctx: CanvasRenderingContext2D,
+  sx: number,
+  sy: number,
+  flash: TacticalArmorFlash,
+  scaleRatio = 1,
+): void {
+  const progress = Math.max(0, Math.min(1, flash.life / Math.max(0.001, flash.maxLife)));
+  if (progress >= 1) return;
+  const fade = Math.pow(1 - progress, 1.4);
+  const hx = sx + Math.cos(flash.angle) * 9 * scaleRatio;
+  const hy = sy + Math.sin(flash.angle) * 9 * scaleRatio;
+  const radius = (7 + progress * 10) * scaleRatio;
+
+  ctx.save();
+  const grad = ctx.createRadialGradient(hx, hy, 0, hx, hy, radius);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.45, flash.flashColor);
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.globalAlpha = fade * 0.9;
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(hx, hy, radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (flash.latticeDisperse) {
+    const ringR = (6 + progress * 18) * scaleRatio;
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.rotate(flash.angle + progress * 0.8);
+    ctx.globalAlpha = fade * 0.82;
+    ctx.strokeStyle = flash.primarySpark;
+    ctx.shadowColor = flash.secondarySpark;
+    ctx.shadowBlur = 8 * scaleRatio;
+    ctx.lineWidth = Math.max(1, 1.6 * scaleRatio);
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = (k * Math.PI) / 3;
+      const px = Math.cos(a) * ringR;
+      const py = Math.sin(a) * ringR;
+      if (k === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.stroke();
+
+    ctx.globalAlpha = fade * 0.55;
+    ctx.strokeStyle = flash.secondarySpark;
+    ctx.lineWidth = Math.max(0.8, 1.1 * scaleRatio);
+    ctx.beginPath();
+    ctx.arc(0, 0, ringR * 0.68, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+export function resolvePlayerCombatHitOutcome(input: {
+  defense: ShipDefense;
+  damage: number;
+  x: number;
+  y: number;
+  angle: number;
+  shipHeading: number;
+}) {
+  const hit = resolveShipHit(input.defense, input.damage);
+  const shieldBlocked = hit.shieldLoss > 0 && hit.armorLoss === 0 && hit.hullDamage === 0;
+  const shieldCollapsed = input.defense.shields > 0 && hit.shieldLoss > 0 && hit.shields === 0;
+  const effectiveShieldTier = input.defense.shieldClass || 1;
+  const ripple: TacticalRippleEntry | null =
+    hit.shieldLoss > 0
+      ? createShieldImpactRipple({
+          x: input.x,
+          y: input.y,
+          angle: input.angle,
+          shipHeading: input.shipHeading,
+          shieldClass: effectiveShieldTier,
+          damage: input.damage,
+          maxCapacity: Math.max(100, effectiveShieldTier * 500),
+        })
+      : null;
+  const collapseBurst: TacticalCollapseEntry | null = shieldCollapsed
+    ? createShieldCollapseBurst({
+        x: input.x,
+        y: input.y,
+        shipHeading: input.shipHeading,
+        shieldClass: effectiveShieldTier,
+      })
+    : null;
+  const armorFx =
+    hit.armorLoss > 0 || hit.hullDamage > 0
+      ? createArmorImpactFx({
+          x: input.x,
+          y: input.y,
+          angle: input.angle,
+          armorClass: input.defense.armor > 0 ? input.defense.armorClass : 0,
+        })
+      : null;
+  return { hit, shieldBlocked, shieldCollapsed, ripple, collapseBurst, armorFx };
+}
+
+export function resolveAlienCombatHitOutcome(input: {
+  prevShields: number;
+  maxShields: number;
+  prevHull: number;
+  maxArmor: number;
+  damage: number;
+  inNebula: boolean;
+  x: number;
+  y: number;
+  angle: number;
+}) {
+  if (input.prevShields > 0 && !input.inNebula) {
+    const nextShields = Math.max(0, input.prevShields - input.damage);
+    const tier = alienVisualShieldTier(input.maxShields) || 1;
+    const ripple: TacticalRippleEntry = {
+      ...createShieldImpactRipple({
+        x: input.x,
+        y: input.y,
+        angle: input.angle,
+        shipHeading: 0,
+        shieldClass: tier,
+        damage: input.damage,
+        maxCapacity: Math.max(100, input.maxShields || tier * 500),
+      }),
+      isAlien: true,
+    };
+    const collapseBurst: TacticalCollapseEntry | null =
+      nextShields === 0
+        ? {
+            ...createShieldCollapseBurst({
+              x: input.x,
+              y: input.y,
+              shipHeading: 0,
+              shieldClass: tier,
+            }),
+            isAlien: true,
+          }
+        : null;
+    return {
+      nextShields,
+      nextHull: input.prevHull,
+      hitLocation: 'shields' as const,
+      ripple,
+      collapseBurst,
+      armorFx: null,
+    };
+  }
+  const nextHull = Math.max(0, input.prevHull - input.damage);
+  const armorFx = createArmorImpactFx({
+    x: input.x,
+    y: input.y,
+    angle: input.angle,
+    armorClass: alienVisualArmorTier(input.maxArmor),
+  });
+  return {
+    nextShields: input.prevShields,
+    nextHull,
+    hitLocation: 'armor' as const,
+    ripple: null,
+    collapseBurst: null,
+    armorFx,
+  };
+}
+
+export function stepCombatShieldRegen(input: {
+  shieldPoints: number;
+  shieldClass: number;
+  shieldsRaised: boolean;
+  shieldSubsystemHealth: number;
+  inNebula: boolean;
+}): { nextShieldPoints: number; recharged: boolean; pulse: ShieldRechargePulse | null } {
+  const degradedCap = Math.round(input.shieldClass * 500 * (input.shieldSubsystemHealth / 100));
+  if (input.shieldClass > 0 && input.shieldsRaised && !input.inNebula && degradedCap > 0) {
+    const nextShieldPoints = Math.min(degradedCap, input.shieldPoints + 20);
+    const recharged = nextShieldPoints > input.shieldPoints;
+    return {
+      nextShieldPoints,
+      recharged,
+      pulse: recharged ? createShieldRechargePulse(input.shieldClass) : null,
+    };
+  }
+  return { nextShieldPoints: input.shieldPoints, recharged: false, pulse: null };
+}
+
+export interface DescentBowShockOptions {
+  ctx: CanvasRenderingContext2D;
+  x: number;
+  y: number;
+  shipLength: number;
+  headingRad: number;
+  progress: number;
+  shieldsActive: boolean;
+  shieldClass: number;
+  irisProgress?: number;
+  armorClass: number;
+  nowSec?: number;
+}
+
+export function drawDescentBowShock(opts: DescentBowShockOptions): boolean {
+  if (!Number.isFinite(opts.progress) || opts.progress <= 0.02 || opts.progress >= 0.82) return false;
+  const { ctx } = opts;
+  const u = opts.progress / 0.82;
+  const heatEnv = Math.sin(u * Math.PI);
+  if (heatEnv <= 0.01) return false;
+
+  const shipW = Math.max(12, opts.shipLength);
+  const shipH = shipW / (1087 / 602);
+  const shielded = opts.shieldsActive && opts.shieldClass > 0 && (opts.irisProgress ?? 1) > 0.15;
+  const now = opts.nowSec ?? 0;
+  const shimmer = 0.9 + 0.1 * Math.sin(now * 22);
+
+  ctx.save();
+  ctx.translate(opts.x, opts.y);
+  ctx.rotate(opts.headingRad);
+  ctx.lineCap = 'round';
+
+  if (shielded) {
+    const env = conformalShieldEnvelope(shipW, shipH);
+    const profile = shieldAppearance(opts.shieldClass);
+    const standoff = 1.07 + 0.02 * Math.sin(now * 14);
+
+    const sheathGrad = ctx.createRadialGradient(
+      env.rx * 0.55,
+      0,
+      env.rx * 0.12,
+      env.rx * 0.45,
+      0,
+      env.rx * 1.32,
+    );
+    sheathGrad.addColorStop(0, `rgba(255, 237, 213, ${(heatEnv * 0.42 * shimmer).toFixed(3)})`);
+    sheathGrad.addColorStop(0.55, `rgba(249, 115, 22, ${(heatEnv * 0.34).toFixed(3)})`);
+    sheathGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sheathGrad;
+    ctx.beginPath();
+    const sheathSteps = 26;
+    for (let i = 0; i <= sheathSteps; i++) {
+      const a = -1.32 + (i / sheathSteps) * 2.64;
+      const p = conformalShieldPoint(env, a, standoff + 0.14);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    for (let i = sheathSteps; i >= 0; i--) {
+      const a = -1.32 + (i / sheathSteps) * 2.64;
+      const p = conformalShieldPoint(env, a, 0.96);
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    const traceShieldArc = (halfSpan: number, scale: number, col: string, width: number, alpha: number, blur: number) => {
+      ctx.save();
+      ctx.globalAlpha = heatEnv * alpha * shimmer;
+      ctx.strokeStyle = col;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = blur;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      const steps = 28;
+      for (let i = 0; i <= steps; i++) {
+        const a = -halfSpan + (i / steps) * halfSpan * 2;
+        const p = conformalShieldPoint(env, a, scale);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    traceShieldArc(1.22, standoff, '#f97316', Math.max(2.2, shipW * 0.028), 0.85, 14);
+    traceShieldArc(1.06, 1.03, profile.primaryColor, Math.max(1.6, shipW * 0.02), 0.92, 10);
+    traceShieldArc(0.52, standoff * 0.995, '#fff7ed', Math.max(1.4, shipW * 0.016), 0.9, 6);
+  } else {
+    const armorCol = opts.armorClass > 0 ? armorAppearance(opts.armorClass).accent : '#fdba74';
+    const rx = shipW * 0.49;
+    const ry = shipH * 0.505;
+    const hullPt = (a: number, scale: number) => {
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      return {
+        x: rx * ca * scale,
+        y: ry * sa * (1 + 0.06 * ca) * scale,
+      };
+    };
+
+    const noseGrad = ctx.createRadialGradient(rx * 0.65, 0, rx * 0.08, rx * 0.45, 0, rx * 1.18);
+    noseGrad.addColorStop(0, `rgba(255, 237, 213, ${(heatEnv * 0.46 * shimmer).toFixed(3)})`);
+    noseGrad.addColorStop(0.5, `rgba(234, 88, 12, ${(heatEnv * 0.36).toFixed(3)})`);
+    noseGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = noseGrad;
+    ctx.beginPath();
+    const glowSteps = 24;
+    for (let i = 0; i <= glowSteps; i++) {
+      const a = -1.16 + (i / glowSteps) * 2.32;
+      const p = hullPt(a, 1.14);
+      if (i === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    for (let i = glowSteps; i >= 0; i--) {
+      const a = -1.16 + (i / glowSteps) * 2.32;
+      const p = hullPt(a, 0.94);
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    const traceHullArc = (halfSpan: number, scale: number, col: string, width: number, alpha: number, blur: number) => {
+      ctx.save();
+      ctx.globalAlpha = heatEnv * alpha * shimmer;
+      ctx.strokeStyle = col;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = blur;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      const steps = 26;
+      for (let i = 0; i <= steps; i++) {
+        const a = -halfSpan + (i / steps) * halfSpan * 2;
+        const p = hullPt(a, scale);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    traceHullArc(1.1, 1.055, '#ea580c', Math.max(2.2, shipW * 0.026), 0.86, 12);
+    traceHullArc(0.96, 1.012, armorCol, Math.max(1.5, shipW * 0.018), 0.92, 8);
+    traceHullArc(0.42, 1.028, '#fff7ed', Math.max(1.3, shipW * 0.015), 0.9, 6);
+  }
+
+  ctx.restore();
+  return true;
 }
 
 export interface MissileSmokeTrail {
@@ -1929,6 +2139,7 @@ export interface SaveSlotData {
   flaresHalted?: boolean;
   bridgeLog?: { id: string; text: string; post?: CrewPost; speaker?: string; type?: 'info' | 'alert' | 'banter' }[];
   snapshot?: {
+    miraGuide?: TutorialSave;
     isDev?: boolean;
     gameWon?: boolean;
     flaresHalted?: boolean;
@@ -2508,6 +2719,8 @@ export { encodeSaveToBase64, decodeSaveFromBase64 } from './utils/save-codec';
 function useGameInterfaceState() {
   const [keysHeld] = useState(() => new HeldKeys());
   const missionEpochRef = useRef(0);
+  const miraGuideRef = useRef<TutorialSave|undefined>(undefined);
+  const onMiraGuideChange = useCallback((guide:TutorialSave)=>{miraGuideRef.current=guide;},[]);
   const launchPreludePausedRef = useRef(true);
   const launchPreludeFrameTimeRef = useRef(0);
   const launchTransporterAnimIdRef = useRef<number | null>(null);
@@ -2779,6 +2992,7 @@ function useGameInterfaceState() {
 
   // Autosave toast state
   const [autosaveToast, setAutosaveToast] = useState<boolean>(false);
+  const [saveToastLabel, setSaveToastLabel] = useState<string>('💾 Autosaved');
   const [saveDurable, setSaveDurable] = useState(true);
   const [saveBlocked, setSaveBlocked] = useState(false);
   const toastTimeoutRef = useRef<number | null>(null);
@@ -3001,6 +3215,8 @@ function useGameInterfaceState() {
   const [shieldClass, setShieldClass] = useState<number>(0);
   const [shieldsRaised, setShieldsRaised] = useState<boolean>(false);
   const [playerShieldPoints, setPlayerShieldPoints, playerShieldPointsFrameRef] = useFrameState<number>(0, markFrameUIDirty);
+  const shieldTransitionRef = useRef<ShieldTransitionState>({ irisProgress: 0, nebulaDissolve: 0 });
+  const lastPausedShieldDrawSecRef = useRef<number | null>(null);
   const [weaponsArmed, setWeaponsArmed] = useState<boolean>(false);
   const [armorClass, setArmorClass] = useState<number>(0);
   const [playerArmorPoints, setPlayerArmorPoints, playerArmorPointsFrameRef] = useFrameState<number>(250, markFrameUIDirty);
@@ -3082,6 +3298,7 @@ function useGameInterfaceState() {
   const [crewNameMode,setCrewNameMode]=useState<NameMode>('existing');
   const [crewNameStyle,setCrewNameStyle]=useState<NameStyle>('auto');
   const [generatedCrewName,setGeneratedCrewName]=useState<GeneratedCrewName|null>(null);
+  const [recruitPortraitOffset,setRecruitPortraitOffset]=useState<number>(0);
   const [personnelMessage, setPersonnelMessage] = useState<string | null>(null);
 
   // Ship Subsystems Damage State (100 down to 0)
@@ -3160,8 +3377,11 @@ function useGameInterfaceState() {
   const [systemShipY, setSystemShipY, systemShipYFrameRef] = useFrameState<number>(118, markFrameUIDirty);
   const [systemFocusIndex,setSystemFocusIndex]=useState<number|null>(null);
   const systemFocusRef=useRef<number|null>(null);
+  const systemLabelsRef=useRef(new StablePlanetLabels());
+  const reducedMotionRef=useRef(false);
+  useEffect(()=>{const media=window.matchMedia('(prefers-reduced-motion: reduce)');const update=()=>{reducedMotionRef.current=media.matches;};update();media.addEventListener('change',update);return()=>media.removeEventListener('change',update);},[]);
   systemFocusRef.current=systemFocusIndex;
-  useEffect(()=>setSystemFocusIndex(null),[currentStar.id]);
+  useEffect(()=>{setSystemFocusIndex(null);systemLabelsRef.current.reset();},[currentStar.id]);
   const [systemZoom, setSystemZoom] = useState<number>(8.0); // 8.0 = zoomed in following ship (~16px ship, Arth ~160px), 0.65 = overview
 
   // Window / Document title & unit test runner attachment
@@ -3305,7 +3525,10 @@ function useGameInterfaceState() {
   // G5 Encounter Visual FX States
   const [tacticalSparks, setTacticalSparks, tacticalSparksFrameRef] = useFrameState<TacticalSpark[]>([]);
   const [tacticalExplosions, setTacticalExplosions, tacticalExplosionsFrameRef] = useFrameState<TacticalExplosion[]>([]);
-  const [tacticalShieldRipples, setTacticalShieldRipples, tacticalShieldRipplesFrameRef] = useFrameState<TacticalShieldRipple[]>([]);
+  const [tacticalShieldRipples, setTacticalShieldRipples, tacticalShieldRipplesFrameRef] = useFrameState<TacticalRippleEntry[]>([]);
+  const [tacticalShieldCollapseBursts, setTacticalShieldCollapseBursts, tacticalShieldCollapseBurstsFrameRef] = useFrameState<TacticalCollapseEntry[]>([]);
+  const [tacticalShieldRechargePulse, setTacticalShieldRechargePulse, tacticalShieldRechargePulseFrameRef] = useFrameState<ShieldRechargePulse | null>(null);
+  const [tacticalArmorFlashes, setTacticalArmorFlashes, tacticalArmorFlashesFrameRef] = useFrameState<TacticalArmorFlash[]>([]);
   const [missileSmokeTrails, setMissileSmokeTrails, missileSmokeTrailsFrameRef] = useFrameState<MissileSmokeTrail[]>([]);
   const [encounterBannerTimer, setEncounterBannerTimer] = useState<number>(0);
   const [encounterBannerText, setEncounterBannerText] = useState<string>('');
@@ -3370,6 +3593,7 @@ function useGameInterfaceState() {
     y: 7,
     cellSize: 35,
   });
+  const lastEncounterCanvasRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
 
   // Cooldown timers for player weapons
   const [laserCooldown, setLaserCooldown, laserCooldownFrameRef] = useFrameState<number>(0, markFrameUIDirty);
@@ -4180,11 +4404,11 @@ function useGameInterfaceState() {
   // Capture after React commits the action's state changes. Saving inside the
   // action itself otherwise records the previous location, balance, or ledger.
   const [pendingCheckpoint, setPendingCheckpoint] = useState<{
-    slot: SaveSlotData['slot']; patch?: Partial<NonNullable<SaveSlotData['snapshot']>>;
+    slot: SaveSlotData['slot']; patch?: Partial<NonNullable<SaveSlotData['snapshot']>>; manual?: boolean;
   } | null>(null);
-  const handleSaveToSlot = useCallback((slot: SaveSlotData['slot'], patch?: Partial<NonNullable<SaveSlotData['snapshot']>>) => {
+  const handleSaveToSlot = useCallback((slot: SaveSlotData['slot'], patch?: Partial<NonNullable<SaveSlotData['snapshot']>>, manual?: boolean) => {
     if (crewAssignmentsNeedReviewRef.current) return;
-    setPendingCheckpoint({ slot, patch });
+    setPendingCheckpoint({ slot, patch, manual });
   }, []);
   const handleAssignCrew = useCallback((post:CrewPost,id:string|null) => {
     const posts=assignedPostsLiveRef.current;
@@ -4200,6 +4424,25 @@ function useGameInterfaceState() {
     }
     gameAudio.playConfirmSelect();
     handleSaveToSlot(activeSlot,{assignedPosts:nextPosts});
+  },[activeSlot,handleSaveToSlot,isSilenceFilterActive,addMessage,playCrewBanter,setAssignedPosts]);
+  const handleAutoAssignCrew = useCallback((nextPosts:CrewAssignmentMap) => {
+    const clean=uniqueCrewAssignments(nextPosts);
+    const current=assignedPostsLiveRef.current;
+    const changed=CREW_ROLES.filter(post=>clean[post]!==current[post]);
+    if(!changed.length)return;
+    for(const post of changed){if(!crewAssignmentAllowed(crewRosterFrameRef.current,clean,post,clean[post]))return;}
+    assignedPostsLiveRef.current=clean;
+    setAssignedPosts(clean);
+    const captainId=clean.Captain;
+    const speaker=crewRosterFrameRef.current.find(member=>member.id===(captainId??clean[changed[0]]));
+    if(speaker&&!isSilenceFilterActive()){
+      const postLabel=captainId&&changed.includes('Captain')?'Captain':changed[0];
+      const text=assignmentVoiceLine(speaker.race);
+      setBanterLog(previous=>[{speaker:speaker.name,post:postLabel,text},...previous.slice(0,15)]);
+      addMessage(text,postLabel,'banter',`${postLabel} ${speaker.name}`);void playCrewBanter(text);
+    }
+    gameAudio.playConfirmSelect();
+    handleSaveToSlot(activeSlot,{assignedPosts:clean});
   },[activeSlot,handleSaveToSlot,isSilenceFilterActive,addMessage,playCrewBanter,setAssignedPosts]);
   const handleConfirmCrewAssignments = useCallback(() => {
     crewAssignmentsNeedReviewRef.current=false;
@@ -4244,11 +4487,13 @@ function useGameInterfaceState() {
     (
       slotKey: 'A' | 'B' | 'C' | 'D' | 'E',
       customPatch?: Partial<NonNullable<SaveSlotData['snapshot']>>,
+      manual?: boolean,
     ) => {
       if (hullIntegrity <= 0 || gameOverModal || crewAssignmentsNeedReviewRef.current) return;
 
       const baseSnap = captureSnapshot();
       const snap = customPatch ? { ...baseSnap, ...customPatch } : baseSnap;
+      snap.miraGuide=structuredClone(miraGuideRef.current??recoverTutorialSave(snap));
       if(hasDuplicateCrewAssignments(snap.assignedPosts)) return;
       const currentCredits = customPatch?.credits ?? credits;
       const currentShipName = (customPatch?.shipName ?? shipName) || 'UNNAMED VESSEL';
@@ -4322,7 +4567,8 @@ function useGameInterfaceState() {
 
       setActiveSlot(slotKey);
 
-      // Trigger visual autosave toast
+      // Trigger visual save toast (slot-specific for manual saves, Autosaved for automatic checkpoints)
+      setSaveToastLabel(manual ? `💾 Saved to Slot ${slotKey}` : '💾 Autosaved');
       setAutosaveToast(true);
       if (toastTimeoutRef.current) window.clearTimeout(toastTimeoutRef.current);
       toastTimeoutRef.current = window.setTimeout(() => setAutosaveToast(false), 2400);
@@ -4332,7 +4578,7 @@ function useGameInterfaceState() {
 
   useEffect(() => {
     if (!pendingCheckpoint) return;
-    writeCheckpoint(pendingCheckpoint.slot, pendingCheckpoint.patch);
+    writeCheckpoint(pendingCheckpoint.slot, pendingCheckpoint.patch, pendingCheckpoint.manual);
     setPendingCheckpoint(null);
   }, [pendingCheckpoint, writeCheckpoint]);
 
@@ -4380,6 +4626,7 @@ function useGameInterfaceState() {
       // Work on a copy: surface mining and combat mutate their live models.
       // A loaded mission must never mutate the stored checkpoint in memory.
       const snap = structuredClone(target.snapshot);
+      miraGuideRef.current=recoverTutorialSave(snap);
       setSaveDurable(loaded.durableSlots[slotKey]);
       const needsCrewReview=hasDuplicateCrewAssignments(snap.assignedPosts);
       crewAssignmentsNeedReviewRef.current=needsCrewReview;
@@ -4486,6 +4733,10 @@ function useGameInterfaceState() {
       setPlayerArmorPoints(snap.playerArmorPoints ?? 500);
       setPlayerShieldPoints(snap.playerShieldPoints ?? 0);
       setShieldsRaised(snap.shieldsRaised ?? false);
+      shieldTransitionRef.current = {
+        irisProgress: (snap.shieldsRaised && (snap.shieldClass ?? 0) > 0 && (snap.playerShieldPoints ?? 0) > 0) ? 1 : 0,
+        nebulaDissolve: 0,
+      };
       setWeaponsArmed(snap.weaponsArmed ?? false);
       setSubsystems(snap.subsystems ?? {Engines:100,Sensors:100,Comms:100,Shields:100,Missiles:100,Lasers:100});
       setInoperativeSystems(snap.inoperativeSystems ?? {Engines:false,Sensors:false,Comms:false,Shields:false,Missiles:false,Lasers:false});
@@ -4836,6 +5087,7 @@ function useGameInterfaceState() {
   );
 
   const startNewGame = useCallback(() => {
+    miraGuideRef.current=freshTutorialSave(miraGuideRef.current?.started??safeStorageGet('junior-mira-started')==='true');
     crewAssignmentsNeedReviewRef.current=false;
     setCrewAssignmentsNeedReview(false);
     missionEpochRef.current++;
@@ -4991,6 +5243,7 @@ function useGameInterfaceState() {
     setShieldClass(0);
     setShieldsRaised(false);
     setPlayerShieldPoints(0);
+    shieldTransitionRef.current = { irisProgress: 0, nebulaDissolve: 0 };
     setWeaponsArmed(false);
     setArmorClass(0);
     setPlayerArmorPoints(250);
@@ -5182,7 +5435,8 @@ function useGameInterfaceState() {
         setBanterLog([]);
       }
     } else {
-      beginNewMission(selectedSlot ?? activeSlot);
+      if (!selectedSlot) return;
+      beginNewMission(selectedSlot);
     }
   }, [saveSlots, activeSlot, handleLoadFromSlot, beginNewMission, startNewGame]);
 
@@ -6551,15 +6805,33 @@ function useGameInterfaceState() {
     setLastShotResult(`HIT (-${effectiveDmg} dmg)`);
 
     const targetInNebula = inNebula;
-    let hitLocation: 'shields' | 'armor';
-    if (target.shields > 0 && !targetInNebula) {
-      // Entire hit goes to shields, down to 0 minimum. Nothing carries over to armor on that same hit.
-      target.shields = Math.max(0, target.shields - effectiveDmg);
-      hitLocation = 'shields';
-    } else {
-      // Only when shields are already at 0 (or down or in nebula) does a hit damage armor.
-      target.hullIntegrity = Math.max(0, target.hullIntegrity - effectiveDmg);
-      hitLocation = 'armor';
+    const laserImpactAngle = Math.atan2(encounterShipPos.y - target.y, encounterShipPos.x - target.x);
+    const alienLaserOutcome = resolveAlienCombatHitOutcome({
+      prevShields: target.shields,
+      maxShields: target.maxShields,
+      prevHull: target.hullIntegrity,
+      maxArmor: target.armor || target.maxHull,
+      damage: effectiveDmg,
+      inNebula: targetInNebula,
+      x: target.x,
+      y: target.y,
+      angle: laserImpactAngle,
+    });
+    target.shields = alienLaserOutcome.nextShields;
+    target.hullIntegrity = alienLaserOutcome.nextHull;
+    const hitLocation = alienLaserOutcome.hitLocation;
+    if (alienLaserOutcome.ripple) {
+      const rp = alienLaserOutcome.ripple;
+      setTacticalShieldRipples((prevR) => [...prevR.slice(-15), rp]);
+    }
+    if (alienLaserOutcome.collapseBurst) {
+      const cb = alienLaserOutcome.collapseBurst;
+      setTacticalShieldCollapseBursts((prevB) => [...prevB.slice(-10), cb]);
+    }
+    if (alienLaserOutcome.armorFx) {
+      const afx = alienLaserOutcome.armorFx;
+      setTacticalSparks((sp) => [...sp.slice(-40), ...afx.sparks]);
+      setTacticalArmorFlashes((fl) => [...fl.slice(-12), afx.flash]);
     }
 
     triggerBanter('combat_hit');
@@ -6683,7 +6955,7 @@ function useGameInterfaceState() {
   }, [gameLocation, activeEncounterGroup, weaponsArmed, missileClass, checkMalfunction, missileCooldown, enduriumFuel, projectiles, encounterTargetIndex, subsystems.Missiles, encounterShipPos, addMessage]);
 
   const applyPlayerDamageChunk = useCallback(
-    (totalDmg: number, sourceWeapon: string, sourceRace?: string) => {
+    (totalDmg: number, sourceWeapon: string, sourceRace?: string, impactAngle?: number) => {
       const hullIntegrity = hullIntegrityFrameRef.current;
       const playerShieldPoints = playerShieldPointsFrameRef.current;
       const playerArmorPoints = playerArmorPointsFrameRef.current;
@@ -6700,14 +6972,48 @@ function useGameInterfaceState() {
         addMessage(`ROD DEVICE: Laser Dispersion Rod reduced incoming laser strike from ${totalDmg} to ${adjustedDmg} damage!`, 'Engineer', 'info');
       }
 
-      const hit = resolveShipHit({
-        shields: playerShieldPoints, armor: playerArmorPoints, hull: hullIntegrity,
-        shieldClass, armorClass, shieldsRaised, inNebula,
-      }, adjustedDmg);
+      const curPos = encounterShipPosFrameRef.current;
+      const curHeading = shipHeadingFrameRef.current;
+      const hitBearing = typeof impactAngle === 'number' && Number.isFinite(impactAngle) ? impactAngle : curHeading + Math.PI;
+      const outcome = resolvePlayerCombatHitOutcome({
+        defense: {
+          shields: playerShieldPoints,
+          armor: playerArmorPoints,
+          hull: hullIntegrity,
+          shieldClass,
+          armorClass,
+          shieldsRaised,
+          inNebula,
+        },
+        damage: adjustedDmg,
+        x: curPos.x,
+        y: curPos.y,
+        angle: hitBearing,
+        shipHeading: curHeading,
+      });
+      const { hit } = outcome;
       // Publish each pool synchronously so another projectile in this substep
       // sees the damage already taken, even before React renders the gauges.
       setPlayerShieldPoints(hit.shields);
       setPlayerArmorPoints(hit.armor);
+      if (outcome.ripple) {
+        const rp = outcome.ripple;
+        setTacticalShieldRipples((prevR) => [...prevR.slice(-15), rp]);
+      }
+      if (outcome.shieldBlocked) {
+        gameAudio.playShieldBlock();
+      }
+      if (outcome.collapseBurst) {
+        const cb = outcome.collapseBurst;
+        setTacticalShieldCollapseBursts((prevB) => [...prevB.slice(-10), cb]);
+      }
+      if (outcome.armorFx) {
+        const afx = outcome.armorFx;
+        setScreenShake(1.2);
+        setRedVignetteFlash(hit.hullDamage > 0 ? 1.0 : 0.55);
+        setTacticalSparks((sp) => [...sp.slice(-40), ...afx.sparks]);
+        setTacticalArmorFlashes((fl) => [...fl.slice(-12), afx.flash]);
+      }
       if (hit.shieldLoss > 0) {
         const collapsed = hit.shields === 0;
         triggerBanter(collapsed ? 'shields_collapse' : 'shields_absorb');
@@ -6893,6 +7199,10 @@ function useGameInterfaceState() {
       setPlayerShieldPoints(shieldClass * 500);
     }
     setProjectiles([]);
+    setTacticalShieldRipples([]);
+    setTacticalShieldCollapseBursts([]);
+    setTacticalShieldRechargePulse(null);
+    setTacticalArmorFlashes([]);
     setEncounterCooldownTimer(60.0);
 
     const returnLoc = prevGameLocation === 'In Orbit' ? 'Star System' : prevGameLocation;
@@ -7035,6 +7345,7 @@ function useGameInterfaceState() {
   // Orbit Entry with Crystal Planet Thermal Guard
   const enterOrbit = useCallback(
     (planetIdx: number) => {
+      if (cinematicStateRef.current !== 'none') return;
       const p = currentPlanets[planetIdx];
       if (!p) return;
 
@@ -7071,9 +7382,12 @@ function useGameInterfaceState() {
     setCrystalHeatTicks(0);
     crystalHeatAccumulatorRef.current = 0;
 
+    const departStep = Math.floor((p.renderSize + 11) * Math.SQRT1_2);
+    const nextSysX = p.currentX + departStep;
+    const nextSysY = p.currentY + departStep;
     setGameLocation('Star System');
-    setSystemShipX(p.currentX + p.renderSize + 14);
-    setSystemShipY(p.currentY + p.renderSize + 14);
+    setSystemShipX(nextSysX);
+    setSystemShipY(nextSysY);
     setShipVx(0);
     setShipVy(0);
     setOrbitPlanetIndex(null);
@@ -7084,7 +7398,7 @@ function useGameInterfaceState() {
     gameAudio.playOrbitSweep();
     triggerBanter('break_orbit');
     addMessage(`Breaking orbit from ${p.name}. Sublight thrusters ready.`, 'Navigator', 'info');
-    handleSaveToSlot(activeSlot,{location:'Star System',orbitPlanetIndex:null,currentSurfaceState:null,surfaceRecording:null,systemShipX:p.currentX+p.renderSize+14,systemShipY:p.currentY+p.renderSize+14});
+    handleSaveToSlot(activeSlot,{location:'Star System',orbitPlanetIndex:null,currentSurfaceState:null,surfaceRecording:null,systemShipX:nextSysX,systemShipY:nextSysY});
   }, [orbitPlanetIndex, currentPlanets, currentStar, destroyedPlanetKeys, gameWon, triggerBanter, addMessage, handleSaveToSlot, activeSlot]);
 
 
@@ -7345,7 +7659,7 @@ function useGameInterfaceState() {
           launchTransporterAnimIdRef.current = null;
           if (!checkDepartingCrew()) return;
           setTransporterBeamProgress(0);
-          startCinematic('launch', BAY_LAUNCH_SECONDS);
+          startCinematic('launch', COCKPIT_BAY_SECONDS);
           triggerBanter('launch');
         }
       };
@@ -7625,6 +7939,8 @@ function useGameInterfaceState() {
       addMessage('The Black Egg remains aboard the starship. Free 5 m³ in the rover hold to load it.', 'Captain', 'alert');
     }
 
+    keysHeld.clear();
+    setActiveDirectionVector({ dx: 0, dy: 0 });
     setGameLocation('Terrain Vehicle');
     setIsRoverMoving(false);
     gameAudio.playConfirmSelect();
@@ -7637,6 +7953,8 @@ function useGameInterfaceState() {
   const handleBoardStarship = useCallback(() => {
     const vehicleHold = vehicleHoldFrameRef.current;
     const cargoHold = cargoHoldFrameRef.current;
+    keysHeld.clear();
+    setActiveDirectionVector({ dx: 0, dy: 0 });
     setGameLocation('On Planet');
     setIsRoverMoving(false);
     setRoverWaypoint(null);
@@ -8212,7 +8530,7 @@ function useGameInterfaceState() {
       return;
     }
 
-    startCinematic('dock', 8.0);
+    startCinematic('dock', COCKPIT_BAY_SECONDS);
     gameAudio.playPowerupChime();
     addMessage('Approach cone locked. Initiating automated docking alignment with Starport Arth...', 'Navigator', 'info');
   }, [isArthDestroyed, startCinematic, addMessage]);
@@ -8278,6 +8596,10 @@ function useGameInterfaceState() {
     setAlienCommsState((prev) => ({ ...prev, active: false, connected: false }));
     setActiveEncounterGroup(null);
     setProjectiles([]);
+    setTacticalShieldRipples([]);
+    setTacticalShieldCollapseBursts([]);
+    setTacticalShieldRechargePulse(null);
+    setTacticalArmorFlashes([]);
     setActiveRepairTask(null);
     setActivePatientId(null);
   }, []);
@@ -9357,7 +9679,7 @@ function useGameInterfaceState() {
           resetAllModalsForGallery();
           setGameState({ status: 'PLAYING', score: 100, level: 1 });
           setGameLocation('Starport');
-          startCinematic('launch', BAY_LAUNCH_SECONDS);
+          startCinematic('launch', COCKPIT_BAY_SECONDS);
         },
       },
       {
@@ -9369,7 +9691,7 @@ function useGameInterfaceState() {
           resetAllModalsForGallery();
           setGameState({ status: 'PLAYING', score: 100, level: 1 });
           setGameLocation('Star System');
-          startCinematic('dock', 2.5);
+          startCinematic('dock', COCKPIT_BAY_SECONDS);
         },
       },
       {
@@ -10497,10 +10819,18 @@ function useGameInterfaceState() {
           setShieldClass(5);
           setShieldsRaised(true);
           setPlayerShieldPoints(2500);
+          shieldTransitionRef.current = { irisProgress: 1, nebulaDissolve: 0 };
           setWeaponsArmed(true);
-          setTacticalShieldRipples([
-            { x: 0, y: 0, radius: 12, maxRadius: 24, life: 0.1, maxLife: 0.4, color: '#00f0ff', angle: 0 },
-          ]);
+          const demoRipple = createShieldImpactRipple({
+            x: 0,
+            y: 0,
+            angle: -Math.PI / 3,
+            shipHeading: shipHeadingFrameRef.current,
+            shieldClass: 5,
+            damage: 600,
+            maxCapacity: 2500,
+          });
+          setTacticalShieldRipples([{ ...demoRipple, life: 0.12 }]);
         },
       },
       {
@@ -10966,6 +11296,28 @@ function useGameInterfaceState() {
     return ()=>{cancelAnimationFrame(frame);document.removeEventListener('visibilitychange',sync);gameAudio.syncBayLaunch(false,0,8);gameAudio.syncBayArrival(false,0,8);};
   },[isSimulationPaused,gameState.status]);
 
+  // Space in system flight acts on the same destination the Navigation panel shows: the focused planet when one is
+  // chosen (only if it is within approach range), otherwise the nearby planet. Held in a ref so the keyboard effect
+  // below does not re-register its listeners every frame as planets move.
+  const systemSpaceArrivalRef = useRef<() => boolean>(() => false);
+  systemSpaceArrivalRef.current = () => {
+    const shipX = systemShipXFrameRef.current;
+    const shipY = systemShipYFrameRef.current;
+    const focusIdx = systemFocusRef.current;
+    let actIdx: number | null = null;
+    if (focusIdx !== null) {
+      const focusPlanet = currentPlanets[focusIdx];
+      if (focusPlanet && Math.hypot(focusPlanet.currentX - shipX, focusPlanet.currentY - shipY) <= focusPlanet.renderSize + 16) actIdx = focusIdx;
+    } else if (nearbyPlanet) {
+      actIdx = nearbyPlanet.index;
+    }
+    const actPlanet = actIdx === null ? null : currentPlanets[actIdx];
+    if (!actPlanet || actIdx === null) return false;
+    if (actPlanet.isHomeworld && !isArthDestroyed) dockWithStarport();
+    else enterOrbit(actIdx);
+    return true;
+  };
+
   // Keyboard and Input Handling
   useEffect(() => {
     const updateDirectionFromKeys = () => {
@@ -10975,7 +11327,10 @@ function useGameInterfaceState() {
           (gameLocation === 'Star System' || gameLocation === 'Hyperspace' || gameLocation === 'Encounter')) ||
         gameLocation === 'Terrain Vehicle';
 
-      if (!isSpaceManeuver) return;
+      if (!isSpaceManeuver) {
+        setActiveDirectionVector((prev) => (prev.dx === 0 && prev.dy === 0 ? prev : { dx: 0, dy: 0 }));
+        return;
+      }
 
       let dx = 0;
       let dy = 0;
@@ -11044,6 +11399,19 @@ function useGameInterfaceState() {
           e.preventDefault();
           setSystemZoom((z) => Math.max(0.65, +(z / 1.35).toFixed(2)));
           gameAudio.playHoverMicroTone();
+          return;
+        }
+        if (
+          e.key === ' ' &&
+          !e.repeat &&
+          cinematicStateRef.current === 'none' &&
+          !isGameMenuOpen &&
+          !isStarmapOpen &&
+          !isShipsLogOpen &&
+          !isDevPanelOpen &&
+          systemSpaceArrivalRef.current()
+        ) {
+          e.preventDefault();
           return;
         }
       }
@@ -11297,6 +11665,9 @@ function useGameInterfaceState() {
     const tacticalSparks=tacticalSparksFrameRef.current;
     const tacticalExplosions=tacticalExplosionsFrameRef.current;
     const tacticalShieldRipples=tacticalShieldRipplesFrameRef.current;
+    const tacticalShieldCollapseBursts=tacticalShieldCollapseBurstsFrameRef.current;
+    const tacticalShieldRechargePulse=tacticalShieldRechargePulseFrameRef.current;
+    const tacticalArmorFlashes=tacticalArmorFlashesFrameRef.current;
     const missileSmokeTrails=missileSmokeTrailsFrameRef.current;
     const tractorSalvageFx=tractorSalvageFxFrameRef.current;
     const vehicleHold = vehicleHoldFrameRef.current;
@@ -11355,6 +11726,15 @@ function useGameInterfaceState() {
     const screenShake = screenShakeFrameRef.current;
     const redVignetteFlash = redVignetteFlashFrameRef.current;
     const nowSec = performance.now() / 1000;
+    lastPausedShieldDrawSecRef.current = nowSec;
+    shieldTransitionRef.current = advanceShieldTransition(
+      shieldTransitionRef.current,
+      shieldsRaised,
+      shieldClass,
+      playerShieldPoints,
+      inNebula,
+      Math.max(0, Math.min(0.25, dt)),
+    );
     if (fluxFlashTimer > 0) setFluxFlashTimer((t) => Math.max(0, t - dt));
     if (fluxDisorientationTimerRef.current > 0) {
       const prevDisorient = fluxDisorientationTimerRef.current;
@@ -11604,15 +11984,19 @@ function useGameInterfaceState() {
     }
 
     if (tacticalShieldRipples.length > 0) {
-      setTacticalShieldRipples((prev) =>
-        prev
-          .map((rp) => ({
-            ...rp,
-            radius: rp.radius + (rp.maxRadius / rp.maxLife) * dt,
-            life: rp.life + dt,
-          }))
-          .filter((rp) => rp.life < rp.maxLife),
-      );
+      setTacticalShieldRipples((prev) => advanceShieldImpactRipples(prev, dt) as TacticalRippleEntry[]);
+    }
+
+    if (tacticalShieldCollapseBursts.length > 0) {
+      setTacticalShieldCollapseBursts((prev) => advanceShieldCollapseBursts(prev, dt) as TacticalCollapseEntry[]);
+    }
+
+    if (tacticalShieldRechargePulse) {
+      setTacticalShieldRechargePulse((prev) => advanceShieldRechargePulse(prev, dt));
+    }
+
+    if (tacticalArmorFlashes.length > 0) {
+      setTacticalArmorFlashes((prev) => advanceArmorImpactFlashes(prev, dt));
     }
 
     if (missileSmokeTrails.length > 0) {
@@ -12027,7 +12411,8 @@ function useGameInterfaceState() {
             if(surfaceRecordingFrameRef.current?.lifeformId===lf.id) setSurfaceRecording({...surfaceRecordingFrameRef.current,interruptedFor:1});
             for(const event of result.events) {
               if(event.damage>0) {
-                setRoverWaypoint(null);
+                // An injury does not cancel navigation: keep driving away from
+                // wildlife. Manual steering still cancels the explicit route.
                 setRedVignetteFlash(1);
                 setScreenShake(.4);
                 gameAudio.playMeleePunch();
@@ -12514,30 +12899,36 @@ function useGameInterfaceState() {
 
                     setLastShotResult(`HIT (-${p.damage} dmg)`);
                     const hitInNebula = inNebula;
-                    let hitLocation: 'shields' | 'armor';
-
-                    if (tgt.shields > 0 && !hitInNebula) {
-                      // Spawn shield ripple
-                      setTacticalShieldRipples((prevR) => [
-                        ...prevR.slice(-15),
-                        { x: tgt.x, y: tgt.y, radius: 2, maxRadius: 18, life: 0, maxLife: 0.4, color: '#00f0ff', angle: Math.atan2(p.y - tgt.y, p.x - tgt.x) },
-                      ]);
-                      tgt.shields = Math.max(0, tgt.shields - p.damage);
-                      hitLocation = 'shields';
-                    } else {
-                      tgt.hullIntegrity = Math.max(0, tgt.hullIntegrity - p.damage);
-                      hitLocation = 'armor';
-                      const newSparks = Array.from({ length: 12 }, () => ({
-                        x: tgt.x,
-                        y: tgt.y,
-                        vx: (Math.random() - 0.5) * 8,
-                        vy: (Math.random() - 0.5) * 8,
-                        life: 0,
-                        maxLife: 0.4 + Math.random() * 0.3,
-                        color: Math.random() < 0.5 ? '#ffb700' : '#ff3322',
-                        size: 1.5 + Math.random() * 2,
-                      }));
-                      setTacticalSparks((sp) => [...sp.slice(-40), ...newSparks]);
+                    const missileImpactAngle =
+                      p.x !== tgt.x || p.y !== tgt.y
+                        ? Math.atan2(p.y - tgt.y, p.x - tgt.x)
+                        : Math.atan2(encounterShipPos.y - tgt.y, encounterShipPos.x - tgt.x);
+                    const alienMissileOutcome = resolveAlienCombatHitOutcome({
+                      prevShields: tgt.shields,
+                      maxShields: tgt.maxShields,
+                      prevHull: tgt.hullIntegrity,
+                      maxArmor: tgt.armor || tgt.maxHull,
+                      damage: p.damage,
+                      inNebula: hitInNebula,
+                      x: tgt.x,
+                      y: tgt.y,
+                      angle: missileImpactAngle,
+                    });
+                    tgt.shields = alienMissileOutcome.nextShields;
+                    tgt.hullIntegrity = alienMissileOutcome.nextHull;
+                    const hitLocation = alienMissileOutcome.hitLocation;
+                    if (alienMissileOutcome.ripple) {
+                      const rp = alienMissileOutcome.ripple;
+                      setTacticalShieldRipples((prevR) => [...prevR.slice(-15), rp]);
+                    }
+                    if (alienMissileOutcome.collapseBurst) {
+                      const cb = alienMissileOutcome.collapseBurst;
+                      setTacticalShieldCollapseBursts((prevB) => [...prevB.slice(-10), cb]);
+                    }
+                    if (alienMissileOutcome.armorFx) {
+                      const afx = alienMissileOutcome.armorFx;
+                      setTacticalSparks((sp) => [...sp.slice(-40), ...afx.sparks]);
+                      setTacticalArmorFlashes((fl) => [...fl.slice(-12), afx.flash]);
                     }
 
                     triggerBanter('combat_hit');
@@ -12585,30 +12976,13 @@ function useGameInterfaceState() {
                   }
                 }
 
-                if (shieldsRaised && playerShieldPoints > 0 && !inNebula) {
-                  setTacticalShieldRipples((prevR) => [
-                    ...prevR.slice(-15),
-                    { x: encounterShipPos.x, y: encounterShipPos.y, radius: 2, maxRadius: 20, life: 0, maxLife: 0.4, color: '#38bdf8', angle: Math.atan2(p.y - encounterShipPos.y, p.x - encounterShipPos.x) },
-                  ]);
-                } else {
-                  setScreenShake(1.2);
-                  setRedVignetteFlash(1.0);
-                  const newSparks = Array.from({ length: 14 }, () => ({
-                    x: encounterShipPos.x,
-                    y: encounterShipPos.y,
-                    vx: (Math.random() - 0.5) * 10,
-                    vy: (Math.random() - 0.5) * 10,
-                    life: 0,
-                    maxLife: 0.4 + Math.random() * 0.3,
-                    color: '#ef4444',
-                    size: 2 + Math.random() * 2,
-                  }));
-                  setTacticalSparks((sp) => [...sp.slice(-40), ...newSparks]);
-                }
-
+                const enemyImpactAngle =
+                  p.x !== encounterShipPos.x || p.y !== encounterShipPos.y
+                    ? Math.atan2(p.y - encounterShipPos.y, p.x - encounterShipPos.x)
+                    : shipHeading + Math.PI;
                 const weaponType = p.sourceWeapon || (p.type === 'plasma' ? 'plasma bolt' : p.type);
                 const raceName = p.sourceRace || activeEncounterGroup?.race || 'Alien';
-                applyPlayerDamageChunk(p.damage, weaponType, raceName);
+                applyPlayerDamageChunk(p.damage, weaponType, raceName, enemyImpactAngle);
               }
               return null;
             }
@@ -12658,9 +13032,18 @@ function useGameInterfaceState() {
         encounterPassIndexRef.current++;
 
         if (currentPass === 0) {
-          const degradedCap = Math.round((shieldClass * 500) * (subsystems.Shields / 100));
-          if (shieldClass > 0 && shieldsRaised && !inNebula) {
-            setPlayerShieldPoints((sp) => Math.min(degradedCap, sp + 20));
+          const regen = stepCombatShieldRegen({
+            shieldPoints: playerShieldPointsFrameRef.current,
+            shieldClass,
+            shieldsRaised,
+            shieldSubsystemHealth: subsystems.Shields,
+            inNebula,
+          });
+          if (regen.nextShieldPoints !== playerShieldPointsFrameRef.current) {
+            setPlayerShieldPoints(regen.nextShieldPoints);
+          }
+          if (regen.pulse) {
+            setTacticalShieldRechargePulse(regen.pulse);
           }
 
           // Process single-keypress combat input buffer or active directional maneuvering
@@ -13109,6 +13492,9 @@ function useGameInterfaceState() {
     const tacticalSparks=tacticalSparksFrameRef.current;
     const tacticalExplosions=tacticalExplosionsFrameRef.current;
     const tacticalShieldRipples=tacticalShieldRipplesFrameRef.current;
+    const tacticalShieldCollapseBursts=tacticalShieldCollapseBurstsFrameRef.current;
+    const tacticalShieldRechargePulse=tacticalShieldRechargePulseFrameRef.current;
+    const tacticalArmorFlashes=tacticalArmorFlashesFrameRef.current;
     const missileSmokeTrails=missileSmokeTrailsFrameRef.current;
     const tractorSalvageFx=tractorSalvageFxFrameRef.current;
     const vehicleHold = vehicleHoldFrameRef.current;
@@ -13217,7 +13603,33 @@ function useGameInterfaceState() {
       ctx.translate(offsetX, offsetY);
     }
 
-    const drawCinematicShip=(x:number,y:number,length:number,heading:number,moving:boolean)=>drawUnifiedPlayerShip({ctx,x,y,headingRad:heading,lengthPx:length,engineClass,isMoving:moving,cargoPodsCount:cargoPods,shieldsActive:false,inNebula:false,assets,armorClass,missileClass,laserClass,weaponsArmed:false,nowSec});
+    if (isSimulationPaused) {
+      const prevDrawSec = lastPausedShieldDrawSecRef.current ?? nowSec;
+      const pausedDt = Math.max(0, Math.min(0.1, nowSec - prevDrawSec));
+      lastPausedShieldDrawSecRef.current = nowSec;
+      if (pausedDt > 0) {
+        shieldTransitionRef.current = advanceShieldTransition(
+          shieldTransitionRef.current,
+          shieldsRaised,
+          shieldClass,
+          playerShieldPoints,
+          inNebula,
+          pausedDt,
+        );
+      }
+    } else {
+      lastPausedShieldDrawSecRef.current = nowSec;
+    }
+    const maxShieldPoints = shieldClass > 0 ? (PART_TABLES.shielding[shieldClass - 1]?.shield || shieldClass * 500) : 0;
+    const shieldRatio = maxShieldPoints > 0 ? Math.max(0, Math.min(1, playerShieldPoints / maxShieldPoints)) : 0;
+    const shieldIrisProgress = shieldTransitionRef.current.irisProgress;
+    const shieldNebulaDissolve = shieldTransitionRef.current.nebulaDissolve;
+    const rechargeProgress = tacticalShieldRechargePulse
+      ? Math.max(0, Math.min(1, tacticalShieldRechargePulse.life / Math.max(0.001, tacticalShieldRechargePulse.maxLife)))
+      : 0;
+    const effectiveShieldsActive = shieldsRaised && shieldClass > 0 && playerShieldPoints > 0;
+
+    const drawCinematicShip=(x:number,y:number,length:number,heading:number,moving:boolean)=>drawUnifiedPlayerShip({ctx,x,y,headingRad:heading,lengthPx:length,engineClass,isMoving:moving,cargoPodsCount:cargoPods,shieldsActive:effectiveShieldsActive,shieldClass,shieldRatio,irisProgress:shieldIrisProgress,inNebula:false,assets,armorClass,missileClass,laserClass,weaponsArmed:false,nowSec});
     const drawPlanetCinematic=(planet:StarPlanet|null,approach:number)=>{
       ctx.save();
       ctx.fillStyle=planet?.color??'#152132';ctx.fillRect(0,0,canvasWidth,canvasHeight);
@@ -13242,22 +13654,13 @@ function useGameInterfaceState() {
     };
 
     const fixedBayShot=cinematicState==='launch'||cinematicState==='dock'?cinematicState:null;
-    if(fixedBayShot&&bayReady()&&bayVideoPlayer.draw(ctx,canvasWidth,canvasHeight,fixedBayShot,
-      cinematicTimerRef.current,cinematicDurationRef.current,{engineClass,cargoPods,armorClass,shieldClass,laserClass,missileClass},
-      gameStateRef.current.status==='PLAYING'&&!isSimulationPaused&&!document.hidden,missionEpochRef.current)){
-      ctx.fillStyle='#000000aa';ctx.fillRect(0,canvasHeight-58,canvasWidth,58);
-      ctx.textAlign='center';ctx.fillStyle=fixedBayShot==='dock'?'#6ce5dc':'#00f0ff';
-      ctx.font='bold '+Math.min(16,canvasWidth/32)+'px Orbitron,sans-serif';
-      ctx.fillText(fixedBayShot==='dock'?'DOCKING SEQUENCE':'LAUNCH SEQUENCE',canvasWidth/2,canvasHeight-30,canvasWidth-20);
-      ctx.font='12px Rajdhani,sans-serif';ctx.fillStyle='#b8c5d2';ctx.fillText('[ENTER / SPACE / CLICK TO SKIP]',canvasWidth/2,canvasHeight-10);
-      return;
-    }
-    if(fixedBayShot&&ctx.canvas?.dataset)ctx.canvas.dataset.cinematicSource='live-'+fixedBayShot;
+    // Cockpit cinematics replace exterior fixed-configuration clips; originals are retained.
+    if(fixedBayShot)bayVideoPlayer.stop();
 
     // A. Bay departure: constant altitude, forward depth and perspective foreshortening.
     if (cinematicState === 'launch') {
       const prog=cinematicProgress(cinematicTimerRef.current,cinematicDurationRef.current);
-      const pose=drawBayDeparture(ctx,canvasWidth,canvasHeight,prog,{engineClass,cargoPodsCount:cargoPods,armorClass,missileClass,laserClass},gfxQuality);
+      const pose=drawBayDeparture(ctx,canvasWidth,canvasHeight,prog,{engineClass,cargoPodsCount:cargoPods,armorClass,shieldClass,missileClass,laserClass},gfxQuality);
       const captionLines=canvasWidth<600?pose.stage.split(' · '):[pose.stage];
       const captionHeight=captionLines.length>1?66:52;
       ctx.fillStyle='#000000aa';ctx.fillRect(0,canvasHeight-captionHeight,canvasWidth,captionHeight);
@@ -13270,7 +13673,7 @@ function useGameInterfaceState() {
     // Arrival shares the approved painted 3D scene and current equipment.
     if(cinematicState==='dock'){
       const prog=cinematicProgress(cinematicTimerRef.current,cinematicDurationRef.current);
-      const pose=drawBayDeparture(ctx,canvasWidth,canvasHeight,prog,{engineClass,cargoPodsCount:cargoPods,armorClass,laserClass,missileClass},gfxQuality,true);
+      const pose=drawBayDeparture(ctx,canvasWidth,canvasHeight,prog,{engineClass,cargoPodsCount:cargoPods,armorClass,shieldClass,laserClass,missileClass},gfxQuality,true);
       ctx.fillStyle='#000000aa';ctx.fillRect(0,canvasHeight-58,canvasWidth,58);ctx.textAlign='center';ctx.fillStyle='#6ce5dc';ctx.font='bold '+Math.min(16,canvasWidth/32)+'px Orbitron,sans-serif';ctx.fillText(pose.stage,canvasWidth/2,canvasHeight-30,canvasWidth-20);
       ctx.font='12px Rajdhani,sans-serif';ctx.fillStyle='#b8c5d2';ctx.fillText('[ENTER / SPACE / CLICK TO SKIP]',canvasWidth/2,canvasHeight-10);return;
     }
@@ -13285,20 +13688,28 @@ function useGameInterfaceState() {
 
       const cx = canvasWidth / 2;
       const cy = canvasHeight / 2;
-
-      // Re-entry heat plasma glow (Suppressed on airless worlds)
-      if (hasAtmosphere && prog < 0.75) {
-        const heatAlpha = Math.sin(prog * Math.PI) * 0.85;
-        const heatGrad = ctx.createRadialGradient(cx, cy, 30, cx, cy, 280);
-        heatGrad.addColorStop(0, `rgba(255, 100, 20, ${heatAlpha * 0.8})`);
-        heatGrad.addColorStop(0.5, `rgba(255, 50, 0, ${heatAlpha * 0.4})`);
-        heatGrad.addColorStop(1, 'transparent');
-        ctx.fillStyle = heatGrad;
-        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-      }
+      const descentY = cy + prog * 35;
+      const descentLen = Math.min(210, canvasWidth * 0.28) * (1 + prog * 0.18);
 
       // Retrothrust comes from the actual illustrated engines, trailing below the hull.
-      drawCinematicShip(cx,cy+prog*35,Math.min(210,canvasWidth*.28)*(1+prog*.18),-Math.PI/2,prog>.35);
+      drawCinematicShip(cx, descentY, descentLen, -Math.PI / 2, prog > 0.35);
+
+      // Leading-edge plasma bow-shock arc ahead of forward hull/wings (suppressed on airless worlds)
+      if (hasAtmosphere) {
+        drawDescentBowShock({
+          ctx,
+          x: cx,
+          y: descentY,
+          shipLength: descentLen,
+          headingRad: -Math.PI / 2,
+          progress: prog,
+          shieldsActive: effectiveShieldsActive,
+          shieldClass,
+          irisProgress: shieldIrisProgress,
+          armorClass,
+          nowSec,
+        });
+      }
 
       // HUD
       ctx.fillStyle = '#000000aa';
@@ -13306,7 +13717,7 @@ function useGameInterfaceState() {
       ctx.fillStyle = '#f59e0b';
       ctx.font = 'bold 16px "Orbitron", "Rajdhani", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`${hasAtmosphere?'ATMOSPHERIC':'POWERED'} DESCENT • ${p?.name.toUpperCase() || 'PLANET'}`, canvasWidth / 2, canvasHeight - 28);
+      ctx.fillText(`${hasAtmosphere?'ATMOSPHERIC':'POWERED'} DESCENT • ${p?.name.toUpperCase() || 'PLANET'}`, canvasWidth / 2, canvasHeight - 28, Math.max(80, canvasWidth - 24));
       ctx.font = '12px "Rajdhani", sans-serif';
       ctx.fillStyle = '#cbd5e1';
       ctx.fillText('[ENTER / SPACE / CLICK TO SKIP]', canvasWidth / 2, canvasHeight - 10);
@@ -13332,7 +13743,7 @@ function useGameInterfaceState() {
       ctx.fillStyle = '#00f0ff';
       ctx.font = 'bold 16px "Orbitron", "Rajdhani", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('ORBITAL ASCENT • ESCAPING GRAVITY WELL', canvasWidth / 2, canvasHeight - 28);
+      ctx.fillText('ORBITAL ASCENT • ESCAPING GRAVITY WELL', canvasWidth / 2, canvasHeight - 28, Math.max(80, canvasWidth - 24));
       ctx.font = '12px "Rajdhani", sans-serif';
       ctx.fillStyle = '#cbd5e1';
       ctx.fillText('[ENTER / SPACE / CLICK TO SKIP]', canvasWidth / 2, canvasHeight - 10);
@@ -13739,48 +14150,6 @@ function useGameInterfaceState() {
         ctx.restore();
       });
 
-      // 3. LANDED STARSHIP (ship_hull_bare_topdown_1k.png INTEGRATION) (at 0, 0 in planet world coords)
-      const landedShipW=208*groundZoomRef.current,landedShipH=landedShipW/(1087/602);
-      const apronX=cx-cameraWorldX*worldScale,apronY=cy-cameraWorldY*worldScale;
-      const anchor=groundShipAnchor(apronX,apronY,landedShipW,landedShipH,shipHeading,groundZoomRef.current);
-      const shipScreenX=anchor.x,shipScreenY=anchor.y;
-      ctx.save();ctx.strokeStyle='#d8c89988';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.ellipse(apronX,apronY,24*groundZoomRef.current,15*groundZoomRef.current,0,0,Math.PI*2);ctx.stroke();ctx.restore();
-      if(ctx.canvas?.dataset){ctx.canvas.dataset.groundZoom=String(groundZoomRef.current);ctx.canvas.dataset.shipApron=JSON.stringify({x:apronX,y:apronY,hullX:shipScreenX,hullY:shipScreenY});}
-      ctx.save();ctx.translate(shipScreenX,shipScreenY);ctx.rotate(shipHeading);
-      const landedShipImg = assets['ship_hull_bare_topdown_1k'] || assets['ship_hull_bare_topdown'];
-      const cargoPodImg = assets['ship_cargo_pod_sprite'];
-
-      // A. SOFT ELLIPTICAL GROUND DROP SHADOW BENEATH VESSEL
-      ctx.save();
-      const shadowGrad = ctx.createRadialGradient(0, 8, 8, 0, 8, landedShipW * 0.46);
-      shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
-      shadowGrad.addColorStop(0.6, 'rgba(0, 0, 0, 0.35)');
-      shadowGrad.addColorStop(1, 'transparent');
-      ctx.fillStyle = shadowGrad;
-      ctx.beginPath();
-      ctx.ellipse(0, 10, landedShipW * 0.48, landedShipH * 0.42, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      drawLandingGear(ctx,landedShipW,landedShipH);
-
-      // Finished configuration image; landing gear and beacon remain animated separately.
-      if (!drawConfiguredShip(ctx,{cargoPods,armorClass,laserClass,missileClass},-landedShipW/2,-landedShipH/2,landedShipW,landedShipH)) {
-        if(landedShipImg?.complete&&landedShipImg.naturalWidth>0)ctx.drawImage(landedShipImg,-landedShipW/2,-landedShipH/2,landedShipW,landedShipH);
-      }
-
-      const beaconStrobe = Math.sin(nowSec * 8) > 0;
-      ctx.fillStyle = beaconStrobe ? '#ef4444' : '#7f1d1d';
-      ctx.beginPath();
-      ctx.arc(0, -landedShipH / 2, 5, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
-      const groundLabel=groundShipLabelPosition(shipScreenX,shipScreenY,landedShipW,landedShipH,shipHeading);
-      ctx.save();ctx.fillStyle='#facc15';ctx.font='bold 11px "Orbitron", sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
-      ctx.fillText(shipName.toUpperCase(),groundLabel.x,groundLabel.y);
-      drawSpriteLabel('sprite-starship-base-camp',groundLabel.x,groundLabel.y+15,'#00f0ff');ctx.restore();
-
       // 4. SCAN FADEOUT VISIBILITY FOR OBJECT LABELS (Fades out over 4 seconds after scan pulse)
       const scanLabelAlpha = surfaceScanFadeTimer > 0 ? Math.min(1.0, surfaceScanFadeTimer / 1.0) : 0;
 
@@ -14080,6 +14449,69 @@ function useGameInterfaceState() {
           ctx.restore();
         });
       }
+
+      // 3. LANDED STARSHIP (ship_hull_bare_topdown_1k.png INTEGRATION) (at 0, 0 in planet world coords)
+      const landedShipW=208*groundZoomRef.current,landedShipH=landedShipW/(1087/602);
+      const apronX=cx-cameraWorldX*worldScale,apronY=cy-cameraWorldY*worldScale;
+      const anchor=groundShipAnchor(apronX,apronY,landedShipW,landedShipH,shipHeading,groundZoomRef.current);
+      const shipScreenX=anchor.x,shipScreenY=anchor.y;
+      ctx.save();ctx.strokeStyle='#d8c89988';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.ellipse(apronX,apronY,24*groundZoomRef.current,15*groundZoomRef.current,0,0,Math.PI*2);ctx.stroke();ctx.restore();
+      if(ctx.canvas?.dataset){ctx.canvas.dataset.groundZoom=String(groundZoomRef.current);ctx.canvas.dataset.shipApron=JSON.stringify({x:apronX,y:apronY,hullX:shipScreenX,hullY:shipScreenY});}
+      ctx.save();ctx.translate(shipScreenX,shipScreenY);ctx.rotate(shipHeading);
+      const landedShipImg = assets['ship_hull_bare_topdown_1k'] || assets['ship_hull_bare_topdown'];
+      const cargoPodImg = assets['ship_cargo_pod_sprite'];
+
+      // A. SOFT ELLIPTICAL GROUND DROP SHADOW BENEATH VESSEL
+      ctx.save();
+      const shadowGrad = ctx.createRadialGradient(0, 8, 8, 0, 8, landedShipW * 0.46);
+      shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
+      shadowGrad.addColorStop(0.6, 'rgba(0, 0, 0, 0.35)');
+      shadowGrad.addColorStop(1, 'transparent');
+      ctx.fillStyle = shadowGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 10, landedShipW * 0.48, landedShipH * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      drawLandingGear(ctx,landedShipW,landedShipH);
+
+      // Unified configuration + raised Class 1-5 conformal shield envelope on planetary surface; engines off.
+      drawUnifiedPlayerShip({
+        ctx,
+        x: 0,
+        y: 0,
+        headingRad: 0,
+        lengthPx: landedShipW,
+        engineClass,
+        isMoving: false,
+        engineThrust: 0,
+        cargoPodsCount: cargoPods,
+        shieldsActive: effectiveShieldsActive,
+        shieldClass,
+        shieldRatio,
+        irisProgress: effectiveShieldsActive ? 1 : 0,
+        nebulaDissolve: shieldNebulaDissolve,
+        rechargeProgress,
+        inNebula: false,
+        assets,
+        armorClass,
+        missileClass,
+        laserClass,
+        weaponsArmed,
+        nowSec,
+      });
+
+      const beaconStrobe = Math.sin(nowSec * 8) > 0;
+      ctx.fillStyle = beaconStrobe ? '#ef4444' : '#7f1d1d';
+      ctx.beginPath();
+      ctx.arc(0, -landedShipH / 2, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+      const groundLabel=groundShipLabelPosition(shipScreenX,shipScreenY,landedShipW,landedShipH,shipHeading);
+      ctx.save();ctx.fillStyle='#facc15';ctx.font='bold 11px "Orbitron", sans-serif';ctx.textAlign='center';ctx.textBaseline='top';
+      ctx.fillText(shipName.toUpperCase(),groundLabel.x,groundLabel.y);
+      drawSpriteLabel('sprite-starship-base-camp',groundLabel.x,groundLabel.y+15,'#00f0ff');ctx.restore();
 
       // EXPANDING CYAN SONAR PULSE RING & HOLOGRAPHIC DISTANCE LABELS
       if (surfaceSonarPulse.active) {
@@ -14780,41 +15212,6 @@ function useGameInterfaceState() {
 
       drawSpriteLabel('sprite-player-astronaut', 0, -54, '#00f0ff');
       ctx.restore();
-
-      // --- LAYER 5: Top Screen Door Interaction Prompt Banner ---
-      if (nearbyConcourseDoor) {
-        ctx.save();
-        const bannerW = Math.max(340, nearbyConcourseDoor.badge.length * 14 + 60);
-        const bannerH = 46;
-        const bannerX = curW / 2 - bannerW / 2;
-        const bannerY = 32;
-
-        ctx.fillStyle = 'rgba(5, 10, 28, 0.92)';
-        ctx.fillRect(bannerX, bannerY, bannerW, bannerH);
-
-        ctx.strokeStyle = nearbyConcourseDoor.glowColor;
-        ctx.shadowColor = nearbyConcourseDoor.glowColor;
-        ctx.shadowBlur = 14;
-        ctx.lineWidth = 2.5;
-        ctx.strokeRect(bannerX, bannerY, bannerW, bannerH);
-
-        ctx.fillStyle = nearbyConcourseDoor.primaryColor;
-        ctx.fillRect(bannerX - 3, bannerY - 3, 6, 6);
-        ctx.fillRect(bannerX + bannerW - 3, bannerY - 3, 6, 6);
-        ctx.fillRect(bannerX - 3, bannerY + bannerH - 3, 6, 6);
-        ctx.fillRect(bannerX + bannerW - 3, bannerY + bannerH - 3, 6, 6);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 18px "Orbitron", "Rajdhani", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(nearbyConcourseDoor.badge, curW / 2, bannerY + 22);
-
-        ctx.font = 'bold 11px "Rajdhani", sans-serif';
-        ctx.fillStyle = '#facc15';
-        ctx.fillText('[PRESS ENTER / CLICK TO ENTER]', curW / 2, bannerY + 38);
-        ctx.shadowBlur = 0;
-        ctx.restore();
-      }
       return;
     }
 
@@ -14830,9 +15227,16 @@ function useGameInterfaceState() {
     // ------------------------------------------------------------------------
     // 2. TACTICAL ENCOUNTER VIEWPORT (DYNAMIC FRAMING, PROPORTIONAL ZOOM & LARGE CEL-SHADED VESSELS)
     // ------------------------------------------------------------------------
+    if (gameLocation !== 'Encounter') {
+      lastEncounterCanvasRef.current = { w: 0, h: 0 };
+    }
     if (gameLocation === 'Encounter' && activeEncounterGroup) {
       const cx = canvasWidth / 2;
       const cy = canvasHeight / 2;
+      if (lastEncounterCanvasRef.current.w !== canvasWidth || lastEncounterCanvasRef.current.h !== canvasHeight) {
+        tacticalCameraRef.current = tacticalCameraTarget(canvasWidth, canvasHeight, encounterShipPos, activeEncounterGroup.ships);
+        lastEncounterCanvasRef.current = { w: canvasWidth, h: canvasHeight };
+      }
 
       // Smooth dynamically framed camera coordinates & cell scale
       const camX = tacticalCameraRef.current.x;
@@ -15356,7 +15760,12 @@ function useGameInterfaceState() {
         isMoving: isTacMoving,
         engineThrust: flightEngineThrust,
         cargoPodsCount: cargoPods,
-        shieldsActive: shieldsRaised,
+        shieldsActive: effectiveShieldsActive,
+        shieldClass,
+        shieldRatio,
+        irisProgress: shieldIrisProgress,
+        nebulaDissolve: shieldNebulaDissolve,
+        rechargeProgress,
         inNebula,
         assets,
         weaponsArmed,
@@ -15446,17 +15855,31 @@ function useGameInterfaceState() {
         ctx.restore();
       });
 
-      // 7. EXPLOSIONS, SPARKS & SHIELD RIPPLES
+      // 7. EXPLOSIONS, SPARKS, DIRECTIONAL SHIELD RIPPLES, COLLAPSE BURSTS & ARMOR FLASHES
       tacticalShieldRipples.forEach((rp) => {
         const sx = cx + (rp.x - camX) * cellSize;
         const sy = cy + (rp.y - camY) * cellSize;
-        ctx.save();
-        ctx.strokeStyle = rp.color;
-        ctx.lineWidth = 2 * scaleRatio;
-        ctx.beginPath();
-        ctx.arc(sx, sy, rp.radius * scaleRatio, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
+        if (rp.isAlien) {
+          drawShieldImpactRipple(ctx, sx, sy, 44 * scaleRatio, 44 * scaleRatio, rp, scaleRatio, 22 * scaleRatio);
+        } else {
+          drawShieldImpactRipple(ctx, sx, sy, playerTacW, playerTacH, rp, scaleRatio);
+        }
+      });
+
+      tacticalShieldCollapseBursts.forEach((cb) => {
+        const sx = cx + (cb.x - camX) * cellSize;
+        const sy = cy + (cb.y - camY) * cellSize;
+        if (cb.isAlien) {
+          drawShieldCollapseBurst(ctx, sx, sy, 40 * scaleRatio, 40 * scaleRatio, cb, scaleRatio);
+        } else {
+          drawShieldCollapseBurst(ctx, sx, sy, playerTacW, playerTacH, cb, scaleRatio);
+        }
+      });
+
+      tacticalArmorFlashes.forEach((fl) => {
+        const sx = cx + (fl.x - camX) * cellSize;
+        const sy = cy + (fl.y - camY) * cellSize;
+        drawArmorImpactFlash(ctx, sx, sy, fl, scaleRatio);
       });
 
       tacticalExplosions.forEach((ex) => {
@@ -15650,8 +16073,8 @@ function useGameInterfaceState() {
         }
       });
 
-      // 9. DEVELOPER MODE COMBAT READOUT OVERLAY (HUD Box in Corner)
-      if (devUsed || isDevPanelOpen) {
+      // 9. DEVELOPER MODE COMBAT READOUT OVERLAY (Active Dev Panel / Labels Only)
+      if (isDevPanelOpen || devLabelsEnabled) {
         const tgtShip = activeEncounterGroup.ships[encounterTargetIndex] || activeEncounterGroup.ships[0];
         const distCells = tgtShip ? Math.hypot(tgtShip.x - encounterShipPos.x, tgtShip.y - encounterShipPos.y) : 0;
         const deltaX = tgtShip ? Math.abs(tgtShip.x - encounterShipPos.x) : 0;
@@ -15705,22 +16128,32 @@ function useGameInterfaceState() {
         ctx.restore();
       }
 
-      // 10. SLIDING ENCOUNTER BANNER ALERT
+      // 10. SLIDING ENCOUNTER BANNER ALERT (Compact translucent pill; relocates away from ships)
       if (encounterBannerTimer > 0) {
         const bAlpha = Math.min(1.0, encounterBannerTimer / 0.5);
+        const pillW = Math.min(540, Math.max(160, canvasWidth - 24));
+        const pillH = 28;
+        const pillX = (canvasWidth - pillW) / 2;
+        const shipNearTop = [
+          { sx: playerScreenX, sy: playerScreenY },
+          ...activeEncounterGroup.ships.map((s) => ({ sx: cx + (s.x - camX) * cellSize, sy: cy + (s.y - camY) * cellSize })),
+        ].some((pt) => pt.sy < pillH + 68 && Math.abs(pt.sx - cx) < pillW / 2 + 64);
+        const pillY = shipNearTop ? Math.max(8, canvasHeight - pillH - 10) : 8;
         ctx.save();
-        ctx.fillStyle = `rgba(15, 23, 42, ${bAlpha * 0.92})`;
-        ctx.fillRect(0, 20, canvasWidth, 42);
-
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 2.5;
-        ctx.strokeRect(0, 20, canvasWidth, 42);
-
+        ctx.fillStyle = `rgba(15, 23, 42, ${(bAlpha * 0.78).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(239, 68, 68, ${(bAlpha * 0.9).toFixed(3)})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === "function") ctx.roundRect(pillX, pillY, pillW, pillH, 8);
+        else ctx.rect(pillX, pillY, pillW, pillH);
+        ctx.fill();
+        ctx.stroke();
         const isStrobe = Math.sin(nowSec * 15) > 0;
-        ctx.fillStyle = isStrobe ? '#ef4444' : '#facc15';
-        ctx.font = 'bold 15px "Orbitron", sans-serif';
+        ctx.fillStyle = isStrobe ? '#f87171' : '#facc15';
+        ctx.font = `bold ${Math.min(13, Math.max(10, Math.floor(canvasWidth / 38)))}px "Orbitron", sans-serif`;
         ctx.textAlign = 'center';
-        ctx.fillText(encounterBannerText, canvasWidth / 2, 47);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(encounterBannerText, canvasWidth / 2, pillY + pillH / 2 + 0.5, pillW - 20);
         ctx.restore();
       }
 
@@ -15807,26 +16240,52 @@ function useGameInterfaceState() {
           ctx.filter = `brightness(${shipBrightness})`;
         }
 
-        if(!drawOrbitShip(ctx,orbitShipX,orbitShipY,orbitShipLength,shipAngle,{engineClass,cargoPodsCount:cargoPods,armorClass,laserClass,missileClass}))drawUnifiedPlayerShip({
-          ctx,
-          x: orbitShipX,
-          y: orbitShipY,
-          headingRad: shipAngle + Math.PI / 2,
-          lengthPx: orbitShipLength,
-          engineClass,
-          isMoving: false, // Steady orbit station-keeping (small idle glow)
-          engineThrust: flightEngineThrust,
-          cargoPodsCount: cargoPods,
-          shieldsActive: shieldsRaised,
-          inNebula,
-          assets,
-          weaponsArmed,
-          missileClass,
-          laserClass,
-          armorClass,
-          nowSec,
-          label: shipName || 'Arth Vessel',
-        });
+        const orbitShieldIris =
+          shieldsRaised && !inNebula && playerShieldPoints > 0
+            ? Math.max(0.25, shieldTransitionRef.current.irisProgress || 1)
+            : shieldTransitionRef.current.irisProgress;
+        if (
+          !drawOrbitShip(
+            ctx,
+            orbitShipX,
+            orbitShipY,
+            orbitShipLength,
+            shipAngle,
+            { engineClass, cargoPodsCount: cargoPods, armorClass, laserClass, missileClass },
+            {
+              shieldsRaised: shieldsRaised && !inNebula && playerShieldPoints > 0,
+              shieldClass,
+              shieldRatio,
+              nowSec,
+              irisProgress: orbitShieldIris,
+            },
+          )
+        )
+          drawUnifiedPlayerShip({
+            ctx,
+            x: orbitShipX,
+            y: orbitShipY,
+            headingRad: shipAngle + Math.PI / 2,
+            lengthPx: orbitShipLength,
+            engineClass,
+            isMoving: false, // Steady orbit station-keeping (small idle glow)
+            engineThrust: flightEngineThrust,
+            cargoPodsCount: cargoPods,
+            shieldsActive: effectiveShieldsActive,
+            shieldClass,
+            shieldRatio,
+            irisProgress: orbitShieldIris,
+            nebulaDissolve: shieldNebulaDissolve,
+            rechargeProgress,
+            inNebula,
+            assets,
+            weaponsArmed,
+            missileClass,
+            laserClass,
+            armorClass,
+            nowSec,
+            label: shipName || 'Arth Vessel',
+          });
         if(ctx.canvas?.dataset.orbitShipMode){ctx.save();ctx.filter='none';ctx.font='bold 11px "Orbitron",sans-serif';ctx.textAlign='center';ctx.fillStyle='#77d9ef';ctx.fillText(shipName||'Arth Vessel',orbitShipX,orbitShipY-orbitShipLength*.5-10);ctx.restore();}
 
         drawSpriteLabel(
@@ -16183,44 +16642,7 @@ function useGameInterfaceState() {
       const starVisual = starAppearance(spec.radius, nowSec, isUnstable);
       const starRadius = starVisual.radius;
 
-      // Soft Multi-layered Corona
-      const starGlow = ctx.createRadialGradient(0, 0, starRadius * 0.3, 0, 0, starRadius * 3.5);
-      starGlow.addColorStop(0, '#ffffff');
-      starGlow.addColorStop(0.2, spec.color);
-      starGlow.addColorStop(0.6, spec.coronaColor);
-      starGlow.addColorStop(1, 'transparent');
-      ctx.save();
-      ctx.globalAlpha = starVisual.coronaAlpha;
-      ctx.fillStyle = starGlow;
-      ctx.beginPath();
-      ctx.arc(0, 0, starRadius * 3.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      // Rotating Coronal Flare Rays
-      ctx.save();
-      ctx.rotate(starVisual.rotation);
-      ctx.strokeStyle = spec.coronaColor;
-      ctx.lineWidth = Math.max(1, 2.5 / zoom);
-      for (let ray = 0; ray < 8; ray++) {
-        const rayAngle = (ray * Math.PI) / 4;
-        const rayLen = starRadius * (1.8 + (ray % 3) * 0.13);
-        ctx.globalAlpha = 0.65 + Math.sin(nowSec * 2 + ray) * 0.25;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(rayAngle) * (starRadius * 0.8), Math.sin(rayAngle) * (starRadius * 0.8));
-        ctx.lineTo(Math.cos(rayAngle) * rayLen, Math.sin(rayAngle) * rayLen);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // Glowing Central Core
-      ctx.fillStyle = spec.coreColor;
-      ctx.shadowColor = spec.color;
-      ctx.shadowBlur = 30;
-      ctx.beginPath();
-      ctx.arc(0, 0, starRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
+      drawStellarDisc(ctx, starRadius, spec, currentStar.id, nowSec, isUnstable, reducedMotionRef.current);
 
       ctx.save();
       ctx.scale(1 / zoom, 1 / zoom);
@@ -16316,18 +16738,19 @@ function useGameInterfaceState() {
         // One thin, directional atmosphere; avoid stacking two bright halos.
         drawPlanetAtmosphere(ctx,px,py,pRadius,planet,zoom,lightAngle);
 
-        if(pIdx===systemFocusRef.current){
-          ctx.save();ctx.strokeStyle='#67e8f9';ctx.lineWidth=2/zoom;
-          ctx.setLineDash([6/zoom,4/zoom]);ctx.beginPath();ctx.arc(px,py,pRadius+7/zoom,0,Math.PI*2);ctx.stroke();ctx.restore();
+        const inApproachRange=Math.hypot(systemShipX-px,systemShipY-py)<=planet.renderSize+16;
+        if(pIdx===systemFocusRef.current||inApproachRange){
+          ctx.save();ctx.strokeStyle=inApproachRange?'#34d399':'#67e8f9';ctx.lineWidth=(inApproachRange?2.2:1.8)/zoom;
+          ctx.setLineDash([6/zoom,4/zoom]);ctx.beginPath();ctx.arc(px,py,Math.max(planet.renderSize+16,pRadius+4/zoom),0,Math.PI*2);ctx.stroke();ctx.restore();
         }
       });
 
       ctx.restore(); // end world transform
 
       // Labels use screen coordinates and collision spacing; world geometry is unchanged.
-      const labelBoxes:LabelBox[]=[{x:12,y:12,width:260,height:86},{x:canvasWidth-76,y:10,width:68,height:150},{x:centerX-35,y:centerY-35,width:70,height:70},{x:centerX-camX*zoom-starRadius*zoom-4,y:centerY-camY*zoom-starRadius*zoom-4,width:starRadius*zoom*2+8,height:starRadius*zoom*2+8},...currentPlanets.map(p=>{const radius=Math.max(p.renderSize*zoom,15)+4;return {x:centerX+(p.currentX-camX)*zoom-radius,y:centerY+(p.currentY-camY)*zoom-radius,width:radius*2,height:radius*2};})];
+      const labelBoxes:LabelBox[]=[{x:canvasWidth-76,y:10,width:68,height:150},{x:centerX-35,y:centerY-35,width:70,height:70},{x:centerX-camX*zoom-starRadius*zoom-4,y:centerY-camY*zoom-starRadius*zoom-4,width:starRadius*zoom*2+8,height:starRadius*zoom*2+8},...currentPlanets.map(p=>{const radius=Math.max(p.renderSize*zoom,15)+4;return {x:centerX+(p.currentX-camX)*zoom-radius,y:centerY+(p.currentY-camY)*zoom-radius,width:radius*2,height:radius*2};})];
       const focus=systemFocusRef.current;
-      const order=currentPlanets.map((planet,index)=>({planet,index})).sort((a,b)=>Number(b.index===focus)-Number(a.index===focus)||Math.hypot(a.planet.currentX-systemShipX,a.planet.currentY-systemShipY)-Math.hypot(b.planet.currentX-systemShipX,b.planet.currentY-systemShipY));
+      const order=currentPlanets.map((planet,index)=>({planet,index})).sort((a,b)=>Number(b.index===focus)-Number(a.index===focus)||a.index-b.index);
       ctx.save();ctx.font='bold 12px "Rajdhani", sans-serif';ctx.textBaseline='middle';
       for(const {planet,index} of order){
         const x=centerX+(planet.currentX-camX)*zoom,y=centerY+(planet.currentY-camY)*zoom;
@@ -16335,7 +16758,7 @@ function useGameInterfaceState() {
         if(x+radius<0||y+radius<0||x-radius>canvasWidth||y-radius>canvasHeight)continue;
         const selected=index===focus;
         const text=(selected?'◇ ':'')+planet.name;
-        const box=placePlanetLabel({x,y:y+radius+8},ctx.measureText(text).width+16,20,{width:canvasWidth,height:canvasHeight},labelBoxes);
+        const box=systemLabelsRef.current.place(String(currentStar.id)+':'+planet.orderIndex,{x,y:y+radius+16},ctx.measureText(text).width+16,{width:canvasWidth,height:canvasHeight},labelBoxes,nowSec);
         if(!box)continue;
         ctx.strokeStyle=selected?'#67e8f9':'#64748b';ctx.lineWidth=1;
         ctx.beginPath();ctx.moveTo(x,y+radius);ctx.lineTo(box.x+box.width/2,box.y);ctx.stroke();
@@ -16372,7 +16795,12 @@ function useGameInterfaceState() {
         isMoving: isSystemMoving,
         engineThrust: flightEngineThrust,
         cargoPodsCount: cargoPods,
-        shieldsActive: shieldsRaised,
+        shieldsActive: effectiveShieldsActive,
+        shieldClass,
+        shieldRatio,
+        irisProgress: shieldIrisProgress,
+        nebulaDissolve: shieldNebulaDissolve,
+        rechargeProgress,
         inNebula,
         bankFactor,
         assets,
@@ -16607,7 +17035,12 @@ function useGameInterfaceState() {
         isMoving: isHyperMoving,
         engineThrust: flightEngineThrust,
         cargoPodsCount: cargoPods,
-        shieldsActive: shieldsRaised,
+        shieldsActive: effectiveShieldsActive,
+        shieldClass,
+        shieldRatio,
+        irisProgress: shieldIrisProgress,
+        nebulaDissolve: shieldNebulaDissolve,
+        rechargeProgress,
         inNebula,
         assets,
         weaponsArmed,
@@ -16939,6 +17372,9 @@ function useGameInterfaceState() {
     activeRepairTask,
     activeRoomIndex,
     activeSlot,
+    miraGuide: miraGuideRef.current,
+    miraRevision: missionEpochRef.current,
+    onMiraGuideChange,
     activeStationOfficer,
     addBankTransaction,
     addMessage,
@@ -16960,9 +17396,11 @@ function useGameInterfaceState() {
     assignmentVoiceLine,
     crewAssignmentsNeedReview,
     handleAssignCrew,
+    handleAutoAssignCrew,
     handleConfirmCrewAssignments,
     handleCancelCrewReview,
     autosaveToast,
+    saveToastLabel,
     bankLedger,
     banterEnabled,
     breakOrbit,
@@ -17005,6 +17443,10 @@ function useGameInterfaceState() {
     crewNameMode,
     crewNameStyle,
     generatedCrewName,
+    recruitPortraitOffset,
+    setRecruitPortraitOffset,
+    missingStarterCrewRaces,
+    pickRandomRecruitSpecies,
     generateRecruitName,
     availableCrewNames,
     canonicalNamePresentation,

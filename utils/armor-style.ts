@@ -1,8 +1,17 @@
 /** Visual strength only: purchased class, protection and economics are unchanged. */
+const ARMOR_NAMES=['No Armor','Titanium Hull','Carbide Plate','Crystalline Matrix','Neutronium Mesh','Hyper-Alloy Plating'] as const;
+const ARMOR_SUMMARIES=[
+ 'Base exploration hull skin',
+ 'Brushed aerospace titanium plates · 20% vital hull skin',
+ 'Interlocking tungsten-carbide slabs · 40% hull skin',
+ 'Faceted Endurium-quartz lattice · 60% hull skin',
+ 'Reactive osmium-copper chevron weave · 80% hull skin',
+ 'Sculpted auric-iridium dreadnought carapace · 100% hull skin',
+] as const;
 export function armorAppearance(value:number){
  const tier=Number.isFinite(value)?Math.max(0,Math.min(5,Math.floor(value))):0;
  const accents=['#ffffff','#67e8f9','#60a5fa','#c4b5fd','#fb923c','#facc15'];
- return {tier,coveragePercent:tier*20,accent:accents[tier],tintOpacity:tier?.37+tier*.05:0,glow:tier*.45};
+ return {tier,coveragePercent:tier*20,accent:accents[tier],tintOpacity:tier?.37+tier*.05:0,glow:tier*.45,materialName:ARMOR_NAMES[tier],summary:ARMOR_SUMMARIES[tier]};
 }
 const tintTables=new Map<number,Uint8Array[]>();
 export function armorTintTables(value:number){
@@ -22,6 +31,18 @@ export function armorTintLayer(fitted:Uint8ClampedArray,bare:Uint8ClampedArray,m
  }
  return out;
 }
+/** Composite Tripo-authored Blender orthographic armor RGBA onto unoccluded
+ * bare-hull skin only, keeping all 3,672 ship masters byte-identical and
+ * leaving fitted cargo pods, weapons, shadows and glazing untouched. */
+export function armorCompositeLayer(fitted:Uint8ClampedArray,bare:Uint8ClampedArray,armorRgba:Uint8ClampedArray,tier:number){
+ const out=new Uint8ClampedArray(fitted.length);if(!armorAppearance(tier).tier)return out;
+ for(let i=0;i<fitted.length;i+=4){
+  const maskA=armorRgba[i+3];
+  if(!maskA||fitted[i]!==bare[i]||fitted[i+1]!==bare[i+1]||fitted[i+2]!==bare[i+2]||fitted[i+3]!==bare[i+3])continue;
+  out[i]=armorRgba[i];out[i+1]=armorRgba[i+1];out[i+2]=armorRgba[i+2];out[i+3]=Math.min(maskA,fitted[i+3]);
+ }
+ return out;
+}
 const overlays=new WeakMap<object,Map<number,HTMLCanvasElement>>();
 /** Reuse the approved tactical masks, never a nose-to-aft tile fill. */
 export function tacticalArmorCanvas(image:HTMLImageElement|null|undefined,value:number){
@@ -31,7 +52,7 @@ export function tacticalArmorCanvas(image:HTMLImageElement|null|undefined,value:
  const cached=tiers.get(style.tier);if(cached)return cached;
  const canvas=document.createElement('canvas');canvas.width=1087;canvas.height=602;
  const ctx=canvas.getContext('2d');if(!ctx)return null;
- ctx.drawImage(image,0,0);ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=style.tintOpacity;
+ ctx.drawImage(image,0,0);ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=.10+style.tier*.015;
  ctx.fillStyle=style.accent;ctx.fillRect(0,0,1087,602);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
  tiers.set(style.tier,canvas);return canvas;
 }

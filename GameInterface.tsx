@@ -11,6 +11,7 @@ import ExpeditionClock from './components/ExpeditionClock';
 import UpgradeComparison from './components/UpgradeComparison';
 import CrewTransmission from './components/CrewTransmission';
 import {BayVideoPlayer} from './utils/bay-video';
+import NavigationDestination from './components/NavigationDestination';
 import CrewTraining from './components/CrewTraining';
 import BridgeLogFilters from './components/BridgeLogFilters';
 import {planCrewTraining,generateCrewName,NAME_POOLS,assignmentVoiceLine,concourseDanceFrame,CONCOURSE_DANCE_DELAY,isConcourseMoveKey,filterBridgeMessages,type NameSource} from './utils/personnel';
@@ -22,11 +23,13 @@ import {drawPlanetWeather,drawPlanetAtmosphere} from './utils/planet-weather';
 import {drawOrbitShip} from './utils/orbit-ship-renderer';
 import {advanceSystemFlight,systemPlanetPosition,groundShipLabelPosition,hyperspaceArrival} from './utils/system-flight';
 import {landingMapBounds,landingMapPoint,orbitHullLighting} from './utils/map-presentation';
-import {allocateCrewPortrait,normalizeCrewPortraits,crewPortraitPath,crewPortraitId} from './utils/crew-portraits';
+import {allocateCrewPortrait,cycleCrewPortrait,normalizeCrewPortraits,crewPortraitPath,crewPortraitId} from './utils/crew-portraits';
 import SurveyPanel from './components/SurveyPanel';
 import SurveyLegend from './components/SurveyLegend';
 import {planetTopography,ELEVATION_COLORS,prepareTerrainArt} from './utils/planet-topography';
 import ShipDiagnostics from './components/ShipDiagnostics';
+import {armorAppearance} from './utils/armor-style';
+import {shieldAppearance} from './utils/shield-effects';
 import {surfaceSiteKind,nextSurfaceSite,recordedRuin,surveyPlanet,visibleSurveyContacts,rememberLocalContacts,drawSurveyContacts,localContactPosition} from './utils/planet-survey';
 import {diagnosticStatus} from './utils/ship-diagnostics';
 import {drawConfiguredShip,prepareConfiguredShip,configuredLaserEmitters} from './utils/ship-art';
@@ -376,6 +379,9 @@ export function renderGameInterface(scope: GameInterfaceScope) {
     activeRepairTask,
     activeRoomIndex,
     activeSlot,
+    miraGuide,
+    miraRevision,
+    onMiraGuideChange,
     activeStationOfficer,
     addBankTransaction,
     addMessage,
@@ -396,10 +402,12 @@ export function renderGameInterface(scope: GameInterfaceScope) {
     assignedPosts,
     crewAssignmentsNeedReview,
     handleAssignCrew,
+    handleAutoAssignCrew,
     handleConfirmCrewAssignments,
     handleCancelCrewReview,
     assignmentVoiceLine,
     autosaveToast,
+    saveToastLabel,
     bankLedger,
     banterEnabled,
     breakOrbit,
@@ -442,6 +450,10 @@ export function renderGameInterface(scope: GameInterfaceScope) {
     crewNameMode,
     crewNameStyle,
     generatedCrewName,
+    recruitPortraitOffset,
+    setRecruitPortraitOffset,
+    missingStarterCrewRaces,
+    pickRandomRecruitSpecies,
     generateRecruitName,
     availableCrewNames,
     canonicalNamePresentation,
@@ -959,6 +971,8 @@ export function renderGameInterface(scope: GameInterfaceScope) {
     weaponsArmed,
     zoomStarChart
   } = scope;
+  const lastScrolledCrewIdRef = React.useRef<string | null>(null);
+  const hasSavedMission = saveSlots.some((s) => !s.empty);
   const reviewSurveys = isShipsLogOpen || gameLocation === 'Starport' || gameLocation === 'Docking Bay';
   const ruinWorld = reviewSurveys && Object.entries(planetSurfacesRef.current).find(([key, surface]) =>
     surveyWorlds.has(key) && !surveyWorlds.get(key)?.destroyed && !destroyedPlanetKeys.includes(key) && recordedRuin(surface));
@@ -997,7 +1011,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
   const atBoardingRange = Math.hypot(vehicleX, vehicleY) <= 1.5;
   const leadNote = <>
     {(investigation || borderLead) && <details key={borderLead ? 'border' : filed ? 'filed' : returnToReport ? 'report' : 'investigate'} open={gameLocation==='Starport' && activeRoomIndex===0 && (borderLead || returnToReport || filed) ? true : undefined} className="border-l-2 border-amber-400 bg-slate-950 px-3 py-2 text-xs text-amber-100">
-      <summary className="font-bold cursor-pointer">Operations case file · {borderLead ? 'Unidentified border signal' : 'Black Egg and the stellar flares'}</summary>
+      <summary data-mira-control="Opening story case" className="font-bold cursor-pointer">Operations case file · {borderLead ? 'Unidentified border signal' : 'Black Egg and the stellar flares'}</summary>
       {borderLead ? <>
         <p className="mt-2">Arth Observatory picked up a repeating signal from Veloxi territory. Trace it to Planet 1 at [143, 115]. In that system, select Planet 1 in Navigation focus. Use Navigation → Maneuver and follow its bearing until the nearby Orbit action names Planet 1. A Veloxi drone patrols the approach. If it intercepts you, choose Comms → Hail for orbit clearance.</p>
         <p className="mt-2">Once in orbit, scan and analyze the planet in Science. Look for an installation signal, set a landing site and use rover Look to locate its transmitter. The last transmission came from near 27°N, 5°E.</p>
@@ -1065,8 +1079,8 @@ export function renderGameInterface(scope: GameInterfaceScope) {
           margin: 0,
           padding: 0,
           overflow: 'hidden',
-          width: '100vw',
-          height: '100vh',
+          width: '100%',
+          height: '100dvh',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -1081,8 +1095,9 @@ export function renderGameInterface(scope: GameInterfaceScope) {
             margin: 0 !important;
             padding: 0 !important;
             overflow: hidden !important;
-            width: 100vw !important;
+            width: 100% !important;
             height: 100vh !important;
+            height: 100dvh !important;
             display: flex !important;
             align-items: center !important;
             justify-content: center !important;
@@ -1125,6 +1140,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
           style={{
             width: '100%',
             height: '100%',
+            paddingBottom: 'env(safe-area-inset-bottom, 0px)',
             backgroundColor: '#030712',
             position: 'relative',
             overflow: 'hidden',
@@ -1167,9 +1183,9 @@ export function renderGameInterface(scope: GameInterfaceScope) {
 
       {/* AUTOSAVE TOAST BANNER */}
       {(autosaveToast || saveBlocked || !saveDurable) && (
-        <div data-autosave-toast className={`absolute top-14 right-4 z-50 glass-panel px-3.5 py-1.5 rounded-lg font-bold text-xs flex items-center gap-2 ${saveBlocked || !saveDurable ? 'border-amber-400 text-amber-200' : 'border-cyan-400 text-cyan-300 animate-bounce'} shadow-xl`}>
+        <div data-autosave-toast className={`absolute top-14 right-4 z-[220] pointer-events-none bg-slate-950/95 border-2 px-3.5 py-1.5 rounded-lg font-bold text-xs flex items-center gap-2 ${saveBlocked || !saveDurable ? 'border-amber-400 text-amber-200 shadow-[0_0_18px_rgba(251,191,36,0.45)]' : 'border-cyan-400 text-cyan-200 shadow-[0_0_18px_rgba(34,211,238,0.55)] animate-bounce'}`}>
           <Database size={14} className="text-yellow-400" />
-          {saveBlocked ? '⚠ Save blocked — previous checkpoint preserved' : saveDurable ? '💾 Autosaved' : '⚠ Session save only — export a backup before closing'}
+          {saveBlocked ? '⚠ Save blocked — previous checkpoint preserved' : saveDurable ? saveToastLabel : '⚠ Session save only — export a backup before closing'}
         </div>
       )}
 
@@ -1243,26 +1259,6 @@ export function renderGameInterface(scope: GameInterfaceScope) {
         <div className="flex items-center gap-2">
           <ExpeditionClock value={formattedClock}/>
 
-          {gameLocation === 'Star System' && nearbyPlanet?.isHomeworld && (
-            <button title={buttonActions.dock?'Dock with Starport Arth':'Starport Arth is unavailable'} disabled={!buttonActions.dock}
-              onClick={dockWithStarport}
-              className="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1 rounded text-xs font-black flex items-center gap-1 shadow-lg animate-pulse"
-            >
-              <Anchor size={14} />
-              DOCK
-            </button>
-          )}
-
-          {gameLocation === 'Star System' && nearbyPlanet && !nearbyPlanet.isHomeworld && (
-            <button
-              onClick={() => enterOrbit(nearbyPlanet.index)}
-              className="bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-1 rounded text-xs font-black flex items-center gap-1 shadow-lg animate-pulse"
-            >
-              <Globe size={14} />
-              ORBIT
-            </button>
-          )}
-
           {gameLocation === 'In Orbit' && (
             <button disabled={!buttonActions.landingScreen} title={buttonActions.landingReason}
               onClick={handleOpenLandingScreen}
@@ -1316,14 +1312,14 @@ export function renderGameInterface(scope: GameInterfaceScope) {
           .filter(([name]) => (name!=='Shields' || shieldClass>0) && (name!=='Missiles' || missileClass>0) && (name!=='Lasers' || laserClass>0))
           .map(([name,health]) => name+' '+Math.round(health)+'%'+(inoperativeSystems[name as SubsystemKey] || health<=0 ? ' offline' : '')).join(' · ')}
       </aside>}
-      <FlightGuidance uhlekEncounter={uhlekEncounter} borderApproach={borderLead && currentStar.id === borderSignal.id} awaitingDroneHail={activeEncounterGroup?.race === 'Veloxi Drone' && !activeEncounterGroup.droneChallenge} surfaceLead={sourceMission ? sourceAdvice : undefined} orbitLead={sourceMission ? sourceAdvice : sanctuarySearch ? sanctuaryAdvice : undefined} landingReason={buttonActions.landingReason && buttonActions.landingReason+' '+orbitAdvice} investigation={!!investigation} surveyLead={surveyLead} scanStage={planetaryScan?.analysis?'analyzed':scanReady(planetaryScan)?'ready':planetaryScan?'scanning':undefined} location={gameLocation} fuel={enduriumFuel} engines={engineClass} hull={hullIntegrity} nearby={nearbyPlanet} mining={!!miningSession} missingPosts={CREW_POSTS.length-certifiedCrewCount} unreadBulletins={bulletins.filter(b=>!b.read).length} readyToUnload={atBoardingRange && vehicleHold.length > 0} canReturn={returnToShipAvailable(vehicleX,vehicleY,vehicleFuel,vehicleDestroyed)}/>
-      {uhlekEncounter && <aside aria-label="Uhlek escape guidance" className="shrink-0 border-y border-red-800 bg-red-950 px-4 py-2 text-xs text-red-100">
+      <FlightGuidance storyContext={{atSignalSystem:currentStar.id===borderSignal.id,atSignalPlanet:currentStar.id===borderSignal.id&&orbitPlanetIndex===0,chartTargetVisible:isStarmapOpen&&starmapSelectedStarId===borderSignal.id,eggOnRover:vehicleHold.some(item=>item.artifactRef?.id==='black-egg'||item.id==='black-egg'),eggAboard:hasBlackEgg,leadRecovered:!!eggDiscovery||filed||flaresStopped,investigationAdvanced:filed||flaresStopped,nearCache:!!currentSurfaceState?.ruins.some(site=>site.artifactId==='black-egg'&&Math.hypot(site.x-vehicleX,site.y-vehicleY)<=2.5),cacheLeftBehind:!!currentSurfaceState?.ruins.some(site=>site.artifactId==='black-egg'&&site.explored&&site.artifactRecovered===false),drone:gameLocation==='Encounter'&&activeEncounterGroup?.race==='Veloxi Drone',droneDenied:!!activeEncounterGroup?.attackedByPlayer||activeEncounterGroup?.droneChallenge?.status==='denied',droneBusy:!!activeEncounterGroup?.droneChallenge&&['waiting','asking'].includes(activeEncounterGroup.droneChallenge.status)}} missionRevision={miraRevision} initialGuide={miraGuide} onGuideChange={onMiraGuideChange} missionKey={String(activeSlot)+':'+(crewRoster[0]?.id??'new')} voiceVolume={voicesVol} paused={isGameMenuOpen||isStarmapOpen||!!gameOverModal} tutorial={{location:gameState.status==='START'?'Start':gameLocation,crewCount:crewRoster.filter(c=>c.alive).length,staffedPosts:certifiedCrewCount,named:!!shipName.trim(),engines:engineClass,fuel:enduriumFuel,hull:hullIntegrity,scanStage:planetaryScan?.analysis?'analyzed':scanReady(planetaryScan)?'ready':planetaryScan?'scanning':undefined,roverCargo:vehicleHold.reduce((sum,i)=>sum+i.volume,0),roverMineralCargo:vehicleHold.filter(i=>i.type==='mineral').reduce((sum,i)=>sum+i.volume,0),shipFreeCargo:Math.max(0,50+50*cargoPods-shipCargoVolume(enduriumFuel,cargoHold,artifactsInHold,specimensInHold)),shipCargo:Object.values(cargoHold).reduce((sum,n)=>sum+n,0),credits}} uhlekEncounter={uhlekEncounter} borderApproach={borderLead && currentStar.id === borderSignal.id} awaitingDroneHail={activeEncounterGroup?.race === 'Veloxi Drone' && !activeEncounterGroup.droneChallenge} surfaceLead={sourceMission ? sourceAdvice : undefined} orbitLead={sourceMission ? sourceAdvice : sanctuarySearch ? sanctuaryAdvice : undefined} landingReason={buttonActions.landingReason && buttonActions.landingReason+' '+orbitAdvice} investigation={!!investigation} surveyLead={surveyLead} scanStage={planetaryScan?.analysis?'analyzed':scanReady(planetaryScan)?'ready':planetaryScan?'scanning':undefined} location={gameLocation} fuel={enduriumFuel} engines={engineClass} hull={hullIntegrity} nearby={nearbyPlanet} mining={!!miningSession} missingPosts={CREW_POSTS.length-certifiedCrewCount} unreadBulletins={bulletins.filter(b=>!b.read).length} readyToUnload={atBoardingRange && vehicleHold.length > 0} canReturn={returnToShipAvailable(vehicleX,vehicleY,vehicleFuel,vehicleDestroyed)}/>
+      {uhlekEncounter && <aside aria-label="Uhlek escape guidance" className="shrink-0 border-y border-red-800/80 bg-red-950/90 px-3 py-1 text-[11px] leading-snug text-red-100">
         <strong>{uhlekShips.length > 0 ? 'Uhlek attack without answering hails. ' : 'No active Uhlek hostiles remain. Wrecks still count as contacts for disengagement. '}</strong>
         <span>{uhlekShips.length} hostile ships · {uhlekWarships} plasma-armed warships. </span>
-        Pause to read and plan. To escape, choose Navigation → Maneuver and hold arrow keys or WASD away from the contacts. Leave Combat view and get more than {ENCOUNTER_ESCAPE_DISTANCE} tactical units from every contact to disengage.
-        {closestUhlek && <p>{uhlekContactsInRange} contacts still within disengagement range. Nearest contact {Math.hypot(closestUhlek.x - encounterShipPos.x, closestUhlek.y - encounterShipPos.y).toFixed(1)} units away. Steer away from it toward {compassBearing(encounterShipPos.x - closestUhlek.x, encounterShipPos.y - closestUhlek.y)}. Watch the other contacts as you move.</p>}
-        {uhlekWarships > 0 && <p>Tracking plasma can overwhelm fitted defenses. Survival depends on your ship and incoming fire. After a loss, an earlier save lets you avoid this group or refit at Arth.</p>}
-        {!enginesAvailable(engineClass, subsystems.Engines, inoperativeSystems.Engines, enduriumFuel) && <p>Your drive cannot propel the ship. Check fuel and Engineering → Repair, or restore an earlier save after a loss.</p>}
+        <span>Pause to read and plan. To escape, choose Navigation → Maneuver and hold arrow keys or WASD away from the contacts. Leave Combat view and get more than {ENCOUNTER_ESCAPE_DISTANCE} tactical units from every contact to disengage. </span>
+        {closestUhlek && <span>{uhlekContactsInRange} contacts still within disengagement range. Nearest contact {Math.hypot(closestUhlek.x - encounterShipPos.x, closestUhlek.y - encounterShipPos.y).toFixed(1)} units away. Steer away from it toward {compassBearing(encounterShipPos.x - closestUhlek.x, encounterShipPos.y - closestUhlek.y)}. Watch the other contacts as you move. </span>}
+        {uhlekWarships > 0 && <span>Tracking plasma can overwhelm fitted defenses. Survival depends on your ship and incoming fire. After a loss, an earlier save lets you avoid this group or refit at Arth. </span>}
+        {!enginesAvailable(engineClass, subsystems.Engines, inoperativeSystems.Engines, enduriumFuel) && <span>Your drive cannot propel the ship. Check fuel and Engineering → Repair, or restore an earlier save after a loss.</span>}
       </aside>}
       <main className="flex-1 w-full min-h-0 relative flex flex-col md:flex-row overflow-hidden">
         {/* STARPORT CONCOURSE */}
@@ -1339,7 +1335,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                 return;
               }
             }}
-            className="flex-1 w-full h-full flex flex-col relative overflow-hidden"
+            data-concourse-shell="true" className="flex-1 w-full h-full flex flex-col relative overflow-hidden"
           >
             <div className="flex-1 w-full min-h-0 relative overflow-hidden">
               <canvas
@@ -1406,15 +1402,16 @@ export function renderGameInterface(scope: GameInterfaceScope) {
 
             {leadNote}
             {/* CONCOURSE BOTTOM INTERACTIVE NAVIGATION BAR */}
-            <div className="w-full glass-panel p-2.5 flex flex-wrap items-center justify-between gap-2 z-10 shrink-0 text-xs relative">
+            <div data-concourse-nav="true" className="w-full glass-panel p-2.5 flex flex-wrap items-center justify-between gap-2 z-10 shrink-0 text-xs relative">
               <DevUiTag id="#concourse-nav-bar" color="yellow" />
               {/* Door Quick Access Cluster */}
-              <div className="flex items-center gap-1.5 overflow-x-auto max-w-full py-1">
+              <div data-concourse-doors="true" className="flex items-center gap-1.5 overflow-x-auto max-w-full py-1">
                 {STARPORT_DOORS.map((door, idx) => {
                   const isNear = nearbyConcourseDoor?.id === door.id;
                   return (
                     <button
                       key={door.id}
+                      data-mira-control={['1. OPERATIONS','2. PERSONNEL','3. CREW','4. BANK','5. SHIP','6. TRADE','7. DOCKING'][idx]}
                       onClick={() => {
                         const concourseCanvas = getConcourseCanvas(assets);
                         const matPos = getDoorMatPosition(door, viewDimensions.width, viewDimensions.height, concourseCanvas);
@@ -1584,34 +1581,34 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                 width: '100%',
                 height: '100%',
                 alignItems: 'flex-start',
-                overflowY: 'auto',
+                overflowY: 'hidden',
               }}
-              className="flex-1 w-full h-full flex flex-col items-center justify-start p-2.5 md:p-5 overflow-y-auto relative z-10"
+              data-starport-room="true" className="flex-1 w-full h-full flex flex-col items-center justify-start p-2.5 md:p-5 overflow-hidden relative z-10"
             >
-            <div className="w-full max-w-4xl glass-panel rounded-3xl p-4 md:p-5 shadow-2xl flex flex-col gap-3 text-slate-100 border border-cyan-500/30 relative z-10 my-auto">
+            <div className="w-full max-w-4xl max-h-full overflow-hidden glass-panel rounded-3xl p-4 md:p-5 shadow-2xl flex flex-col gap-3 text-slate-100 border border-cyan-500/30 relative z-10 my-auto">
               {/* Room Header */}
               {(() => {
                 const curDoor = STARPORT_DOORS.find((d) => d.index === activeRoomIndex) || STARPORT_DOORS[0];
                 return (
-                  <div className="flex justify-between items-center border-b border-cyan-900/60 pb-3">
-                    <div className="flex items-center gap-3">
+                  <div data-room-header="true" className="shrink-0 flex justify-between items-center gap-2 border-b border-cyan-900/60 pb-2 sm:pb-3">
+                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                       <div
                         style={{ backgroundColor: `${curDoor.primaryColor}22`, borderColor: curDoor.primaryColor }}
-                        className="p-2.5 rounded-2xl border flex items-center justify-center shadow-lg"
+                        className="p-2 sm:p-2.5 rounded-2xl border flex items-center justify-center shadow-lg shrink-0"
                       >
-                        <Building size={22} style={{ color: curDoor.primaryColor }} />
+                        <Building size={20} style={{ color: curDoor.primaryColor }} />
                       </div>
-                      <div>
-                        <h2 className="text-xl md:text-2xl font-black text-white tracking-wide flex items-center gap-2">
+                      <div className="min-w-0">
+                        <h2 className="text-sm sm:text-xl md:text-2xl font-black text-white tracking-wide flex items-center gap-2 leading-tight">
                           STARPORT ARTH • {curDoor.badge}
                         </h2>
-                        <span className="text-xs text-slate-400 font-semibold">{curDoor.desc}</span>
+                        <span className="text-[11px] sm:text-xs text-slate-400 font-semibold block truncate">{curDoor.desc}</span>
                       </div>
                     </div>
 
                     <button
                       onClick={handleExitRoom}
-                      className="bg-slate-900 hover:bg-slate-800 border border-cyan-700/60 text-cyan-300 px-4 py-2 rounded-xl text-xs font-black shadow transition flex items-center gap-1.5"
+                      className="shrink-0 whitespace-nowrap bg-slate-900 hover:bg-slate-800 border border-cyan-700/60 text-cyan-300 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-black shadow transition flex items-center gap-1.5"
                     >
                       <ArrowLeft size={14} />
                       Concourse ↩
@@ -1620,24 +1617,25 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                 );
               })()}
 
+              <div data-room-body="true" className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-3 pr-0.5">
               {/* 1. OPERATIONS ROOM (STABLE PAGINATED READING & MEMO CONTROLS) */}
               {activeRoomIndex === 0 && (
                 <div className="space-y-3.5 text-xs">
                   {/* Operations Room Sub-Tab Navigation */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-900/60 pb-2">
-                    <div className="flex items-center gap-2">
+                    <div data-ops-tabs="true" className="grid grid-cols-3 sm:flex sm:flex-wrap items-stretch sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
                       <button
                         onClick={() => {
                           setOpsSubTab('bulletins');
                           gameAudio.playCrispClick();
                         }}
-                        className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition ${
+                        className={`px-2 sm:px-3 py-1.5 rounded-xl font-bold flex flex-wrap sm:flex-nowrap items-center justify-center sm:justify-start text-center sm:text-left gap-1 sm:gap-1.5 text-[11px] sm:text-xs leading-tight transition ${
                           opsSubTab === 'bulletins'
                             ? 'bg-cyan-600 text-white shadow-[0_0_12px_#00f0ff80]'
                             : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
                         }`}
                       >
-                        <Radio size={14} className={opsSubTab === 'bulletins' ? 'text-yellow-300' : 'text-cyan-400'} />
+                        <Radio size={13} className={opsSubTab === 'bulletins' ? 'text-yellow-300 shrink-0' : 'text-cyan-400 shrink-0'} />
                         <span>Corporate Notices &amp; Memos</span>
                         <span className="bg-slate-950/80 px-1.5 py-0.2 rounded-full text-[10px] font-mono border border-cyan-700/50">
                           {bulletins.length}
@@ -1652,13 +1650,13 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                           setOpsSubTab('evaluations');
                           gameAudio.playCrispClick();
                         }}
-                        className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition ${
+                        className={`px-2 sm:px-3 py-1.5 rounded-xl font-bold flex flex-wrap sm:flex-nowrap items-center justify-center sm:justify-start text-center sm:text-left gap-1 sm:gap-1.5 text-[11px] sm:text-xs leading-tight transition ${
                           opsSubTab === 'evaluations'
                             ? 'bg-emerald-600 text-white shadow-[0_0_12px_#10b98180]'
                             : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
                         }`}
                       >
-                        <Globe size={14} className={opsSubTab === 'evaluations' ? 'text-yellow-300' : 'text-emerald-400'} />
+                        <Globe size={13} className={opsSubTab === 'evaluations' ? 'text-yellow-300 shrink-0' : 'text-emerald-400 shrink-0'} />
                         <span>Colony Evaluations</span>
                         <span className="bg-slate-950/80 px-1.5 py-0.2 rounded-full text-[10px] font-mono border border-emerald-700/50">
                           {evaluations.length}
@@ -1673,13 +1671,13 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                           setOpsSubTab('directives');
                           gameAudio.playCrispClick();
                         }}
-                        className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 transition ${
+                        className={`px-2 sm:px-3 py-1.5 rounded-xl font-bold flex flex-wrap sm:flex-nowrap items-center justify-center sm:justify-start text-center sm:text-left gap-1 sm:gap-1.5 text-[11px] sm:text-xs leading-tight transition ${
                           opsSubTab === 'directives'
                             ? 'bg-purple-600 text-white shadow-[0_0_12px_#a855f780]'
                             : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
                         }`}
                       >
-                        <FileText size={14} className={opsSubTab === 'directives' ? 'text-yellow-300' : 'text-purple-400'} />
+                        <FileText size={13} className={opsSubTab === 'directives' ? 'text-yellow-300 shrink-0' : 'text-purple-400 shrink-0'} />
                         <span>Mandates & Directives</span>
                       </button>
                     </div>
@@ -2182,8 +2180,75 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                   ? 'No existing names in this source match this style. Choose another source/style or Generate unique names.'
                   : 'All matching existing names are in use. Choose another source/style or Generate unique names.';
                 const recruitSpec=RACE_SPECS[newCrewRaceSelect];
+                const baseRecruitPortraitId=allocateCrewPortrait(newCrewRaceSelect,crewRoster,`preview-${newCrewRaceSelect}-${crewRoster.length}-${newCrewNameInput}`,presentation);
                 const recruitPreview:CrewMember={id:'recruit-preview',name:newCrewNameInput||'Recruit preview',race:newCrewRaceSelect,skills:{...recruitSpec.baseSkills},durability:recruitSpec.durability,vitality:100,alive:true,quirk:recruitSpec.desc,color:recruitSpec.color,
-                  portraitId:allocateCrewPortrait(newCrewRaceSelect,crewRoster,`preview-${newCrewRaceSelect}-${crewRoster.length}`,presentation)};
+                  portraitId:cycleCrewPortrait(newCrewRaceSelect,crewRoster,baseRecruitPortraitId,recruitPortraitOffset,crewNameStyle)};
+                const starterMissingRaces=missingStarterCrewRaces(crewRoster);
+
+                const buildAutoCrewMember=(race:Species,currentRoster:CrewMember[],seq:number):CrewMember=>{
+                  const occupied=currentRoster.map(c=>c.name);
+                  const gen=generateRecruitName(crewNameSource,'unique',race,occupied,'auto')??generateRecruitName('Any series','unique',race,occupied,'auto');
+                  const chosenName=(gen?.name??generateCrewName('Any series',occupied)).slice(0,14).trim()||'Recruit';
+                  const rSpec=RACE_SPECS[race];
+                  const id=`crew-${race.toLowerCase()}-${Date.now()}-${seq}`;
+                  const portraitId=allocateCrewPortrait(race,currentRoster,id,gen?.presentation,Math.floor(Math.random()*16));
+                  return {
+                    id,
+                    name:chosenName,
+                    race,
+                    skills:{...rSpec.baseSkills},
+                    durability:rSpec.durability,
+                    vitality:100,
+                    alive:true,
+                    quirk:rSpec.desc,
+                    color:rSpec.color,
+                    portraitId,
+                  };
+                };
+
+                const handleAutoEnlistStarterCrew=()=>{
+                  if(starterMissingRaces.length===0){
+                    setPersonnelMessage('Roster already has 6 living officers (or is at the 25-file limit).');
+                    gameAudio.playErrorBuzz();
+                    return;
+                  }
+                  const nextRoster=[...crewRoster];
+                  const added:CrewMember[]=[];
+                  starterMissingRaces.forEach((race,idx)=>{
+                    const rec=buildAutoCrewMember(race,nextRoster,idx);
+                    nextRoster.push(rec);
+                    added.push(rec);
+                  });
+                  setCrewRoster(nextRoster);
+                  setPersonnelIndex(nextRoster.length-added.length);
+                  setSelectedPersonnelCrewId(added[0].id);
+                  setPersonnelMessage(
+                    added.length===6
+                      ? 'Enlisted 6 role-balanced specialists (2 Human, 2 Velox, 1 Thrynn, 1 Elowan). Assign bridge posts in Crew Assignment.'
+                      : `Enlisted ${added.length} specialist${added.length>1?'s':''} (${added.map(a=>a.race).join(', ')}) to complete a 6-member crew.`
+                  );
+                  gameAudio.playConfirmSelect();
+                  addMessage(`Personnel: Auto-enlisted ${added.length} specialist recruit${added.length>1?'s':''} (${added.map(a=>`${a.name} [${a.race}]`).join(', ')}).`,undefined,'info');
+                  handleSaveToSlot(activeSlot,{crewRoster:nextRoster});
+                };
+
+                const handleQuickRandomRecruit=()=>{
+                  if(crewRoster.length>=25){
+                    setPersonnelMessage('Crew roster is full (maximum 25 personnel).');
+                    gameAudio.playErrorBuzz();
+                    return;
+                  }
+                  const race=pickRandomRecruitSpecies();
+                  const newMember=buildAutoCrewMember(race,crewRoster,crewRoster.length);
+                  const nextRoster=[...crewRoster,newMember];
+                  setCrewRoster(nextRoster);
+                  setPersonnelIndex(nextRoster.length-1);
+                  setSelectedPersonnelCrewId(newMember.id);
+                  setPersonnelMessage(`Auto-recruited ${newMember.name} (${newMember.race}) to active roster.`);
+                  gameAudio.playConfirmSelect();
+                  addMessage(`Personnel: Enlisted ${newMember.name} (${newMember.race}) to Starport roster.`,undefined,'info');
+                  handleSaveToSlot(activeSlot,{crewRoster:nextRoster});
+                };
 
                 const handleCreateRecruit = () => {
                   const trimmed = newCrewNameInput.trim();
@@ -2264,18 +2329,18 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                 };
 
                 return (
-                  <div className="space-y-4 text-xs">
+                  <div data-personnel-room="true" className="space-y-2.5 sm:space-y-4 text-xs">
                     {/* Notification message banner */}
                     {personnelMessage && (
-                      <div className="p-2.5 bg-emerald-950/80 border border-emerald-500/80 rounded-xl text-emerald-300 font-bold flex items-center justify-between">
+                      <div className="p-2 bg-emerald-950/80 border border-emerald-500/80 rounded-xl text-emerald-300 font-bold flex items-center justify-between gap-2">
                         <span>{personnelMessage}</span>
-                        <button onClick={() => setPersonnelMessage(null)} className="text-slate-400 hover:text-white text-xs">✕</button>
+                        <button onClick={() => setPersonnelMessage(null)} className="text-slate-400 hover:text-white text-xs shrink-0">✕</button>
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-3">
                       {/* Left: Crew Roster Browser */}
-                      <div className="bg-slate-950/90 p-4 rounded-2xl border border-emerald-900/80 flex flex-col justify-between gap-3">
+                      <div className="bg-slate-950/90 p-3 sm:p-4 rounded-2xl border border-emerald-900/80 flex flex-col justify-between gap-2.5 sm:gap-3">
                         <div className="space-y-2">
                           <div className="flex justify-between items-center border-b border-slate-800 pb-1.5">
                             <span className="font-extrabold text-emerald-300 text-sm flex items-center gap-1.5 tracking-wider">
@@ -2285,8 +2350,8 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                           </div>
 
                           {totalCrew === 0 ? (
-                            <div className="p-6 bg-slate-900/60 rounded-xl border border-slate-800 text-center text-slate-400 text-xs italic">
-                              No personnel currently enlisted. Click <strong className="text-emerald-300">[Create]</strong> below to enlist free recruits (up to 25 files).
+                            <div className="p-3 sm:p-6 bg-slate-900/60 rounded-xl border border-slate-800 text-center text-slate-400 text-xs italic">
+                              No personnel currently enlisted. Use <strong className="text-emerald-300">[Create]</strong>, <strong className="text-teal-300">[+ Crew (6)]</strong>, or <strong className="text-cyan-300">[+ Random]</strong> below (up to 25 files).
                             </div>
                           ) : (
                             <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
@@ -2295,6 +2360,14 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                                 return (
                                   <button
                                     key={crew.id}
+                                    ref={(el) => {
+                                      if (isSel && el && lastScrolledCrewIdRef.current !== crew.id) {
+                                        lastScrolledCrewIdRef.current = crew.id;
+                                        if (typeof el.scrollIntoView === 'function') {
+                                          el.scrollIntoView({ block: 'nearest' });
+                                        }
+                                      }
+                                    }}
                                     onClick={() => {
                                       setPersonnelIndex(idx);
                                       setSelectedPersonnelCrewId(crew.id);
@@ -2333,7 +2406,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                       </div>
 
                       {/* Right: Selected Officer Dossier & Skills */}
-                      <div className="md:col-span-2 bg-slate-950/90 p-4 md:p-5 rounded-2xl border border-emerald-900/80 flex flex-col justify-between gap-3 min-h-[280px]">
+                      <div className="md:col-span-2 bg-slate-950/90 p-3 sm:p-4 md:p-5 rounded-2xl border border-emerald-900/80 flex flex-col justify-between gap-2.5 sm:gap-3 min-h-0 md:min-h-[280px]">
                         {selCrew && spec ? (
                           <div className="space-y-3">
                             <div className="flex justify-between items-center border-b border-slate-800 pb-2">
@@ -2386,29 +2459,56 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                             </div>
                           </div>
                         ) : (
-                          <div className="flex-1 flex flex-col items-center justify-center text-center p-6 text-slate-400 italic">
-                            No crew member selected. Enlist a recruit using [Create] to view stats.
+                          <div className="flex-1 flex flex-col items-center justify-center text-center p-3 sm:p-6 text-slate-400 italic">
+                            No crew member selected. Enlist a recruit or tap [+ Crew (6)] to view stats.
                           </div>
                         )}
                       </div>
                     </div>
 
-                    {/* THE 6 CANONICAL BUTTONS: [Create], [Train], [Delete], [Previous], [Next], [Exit] */}
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-emerald-900/60">
-                      <div className="flex flex-wrap items-center gap-2">
+                    {/* PERSONNEL ACTIONS: [Create], [+ Crew (6)], [+ Random], [Train], [Delete], [Previous], [Next], [Exit] */}
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 pt-2 sm:pt-3 border-t border-emerald-900/60">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         {/* 1. [Create] */}
                         <button disabled={crewRoster.length>=25}
                           onClick={() => {
                             setIsCreatingCrewModal(true);
                             setNewCrewNameInput('');
                             setGeneratedCrewName(null);
+                            setRecruitPortraitOffset(0);
                             setPersonnelMessage(null);
                             gameAudio.playConfirmSelect();
                           }}
-                          className="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl font-black text-xs shadow-lg flex items-center gap-1.5 transition"
+                          className="bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 py-2 rounded-xl font-black text-xs shadow-lg flex items-center gap-1.5 transition"
                         >
                           <Plus size={14} />
                           [Create]
+                        </button>
+
+                        {/* 1B. Auto-Enlist 6-Member Starter Crew (or top up missing specialists) */}
+                        <button
+                          type="button"
+                          disabled={starterMissingRaces.length===0}
+                          title={starterMissingRaces.length===0 ? '6+ living officers already on roster' : 'Enlist role-balanced trainable crew (Human, Velox, Thrynn, Elowan)'}
+                          onClick={handleAutoEnlistStarterCrew}
+                          className="bg-teal-700 hover:bg-teal-600 disabled:bg-slate-800 disabled:text-slate-500 text-white px-3 py-2 rounded-xl font-black text-xs shadow flex items-center gap-1.5 transition"
+                        >
+                          <Users size={14} />
+                          {starterMissingRaces.length > 0 && starterMissingRaces.length < 6
+                            ? `[+ Fill Crew (${starterMissingRaces.length})]`
+                            : '[+ Crew (6)]'}
+                        </button>
+
+                        {/* 1C. Single Random Recruit */}
+                        <button
+                          type="button"
+                          disabled={crewRoster.length>=25}
+                          title="Auto-generate and enlist 1 random character"
+                          onClick={handleQuickRandomRecruit}
+                          className="bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white px-3 py-2 rounded-xl font-black text-xs shadow flex items-center gap-1.5 transition"
+                        >
+                          <Sparkles size={14} />
+                          [+ Random]
                         </button>
 
                         {/* 2. [Train] */}
@@ -2497,7 +2597,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                     {/* CREW CREATION MODAL */}
                     {isCreatingCrewModal && createPortal(
                       <MenuOverlay tone="neutral" zIndex={85}>
-                        <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto glass-panel border-2 border-emerald-500 rounded-3xl p-6 shadow-2xl flex flex-col gap-4 text-slate-100">
+                        <div data-create-recruit-modal="true" className="w-full max-w-md max-h-[92dvh] overflow-y-auto glass-panel border-2 border-emerald-500 rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col gap-2.5 sm:gap-4 text-slate-100">
                           <div className="flex justify-between items-center border-b border-emerald-900/80 pb-2">
                             <h3 className="text-base font-black text-emerald-300 flex items-center gap-2">
                               <Plus size={18} />
@@ -2538,15 +2638,25 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                                 </select>
                               </label>
                               <label className="flex-1 min-w-36 text-slate-300 font-bold" title="Used for new generated names. Known character names retain their catalogued style.">Preferred style
-                                <select aria-label="Name and portrait style" value={crewNameStyle} onChange={e=>{setCrewNameStyle(e.target.value as NameStyle);setPersonnelMessage(null);}} className="block w-full mt-1 bg-slate-900 border border-emerald-700 rounded-xl p-2 min-h-11">
+                                <select aria-label="Name and portrait style" value={crewNameStyle} onChange={e=>{setCrewNameStyle(e.target.value as NameStyle);setRecruitPortraitOffset(0);setPersonnelMessage(null);}} className="block w-full mt-1 bg-slate-900 border border-emerald-700 rounded-xl p-2 min-h-11">
                                   <option value="auto">Automatic match</option><option value="masculine">Masculine</option><option value="feminine">Feminine</option><option value="neutral">Neutral / any</option>
                                 </select>
                               </label>
                               <button disabled={!canGenerateName} title={canGenerateName?'Generate a name using these choices':blockedNameReason} onClick={()=>{
                                 const generated=generateRecruitName(crewNameSource,crewNameMode,newCrewRaceSelect,[...crewRoster.map(c=>c.name),newCrewNameInput],crewNameStyle);
                                 if(!generated){setPersonnelMessage('No unused existing names match these choices. Try another source/style or Generate unique names.');gameAudio.playErrorBuzz();return;}
-                                setNewCrewNameInput(generated.name);setGeneratedCrewName(generated);setPersonnelMessage(null);gameAudio.playCrispClick();
-                              }} className="min-h-11 rounded-xl border border-cyan-600 bg-cyan-950 px-3 text-cyan-200 font-bold">Generate name</button>
+                                setNewCrewNameInput(generated.name);setGeneratedCrewName(generated);setRecruitPortraitOffset(0);setPersonnelMessage(null);gameAudio.playCrispClick();
+                              }} className="min-h-10 rounded-xl border border-cyan-600 bg-cyan-950 px-3 text-cyan-200 font-bold">Generate name</button>
+                              <button type="button" onClick={()=>{
+                                const nextRace=pickRandomRecruitSpecies();
+                                setNewCrewRaceSelect(nextRace);
+                                const occupied=[...crewRoster.map(c=>c.name),newCrewNameInput];
+                                const generated=generateRecruitName(crewNameSource,'unique',nextRace,occupied,crewNameStyle)??generateRecruitName('Any series','unique',nextRace,occupied,'auto');
+                                if(generated){setNewCrewNameInput(generated.name);setGeneratedCrewName(generated);}
+                                setRecruitPortraitOffset(0);
+                                setPersonnelMessage(null);
+                                gameAudio.playCrispClick();
+                              }} className="min-h-10 rounded-xl border border-indigo-500 bg-indigo-950 px-3 text-indigo-200 font-bold">Randomize all</button>
                             </div>
                             {!canGenerateName&&<p role="status" className="text-amber-300">{blockedNameReason}</p>}
                             <div>
@@ -2554,8 +2664,8 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                               <select
                                 id="recruit-species"
                                 value={newCrewRaceSelect}
-                                onChange={(e) => setNewCrewRaceSelect(e.target.value as Species)}
-                                className="w-full bg-slate-900 border border-emerald-500 text-white rounded-xl p-2.5 font-bold text-xs"
+                                onChange={(e) => {setNewCrewRaceSelect(e.target.value as Species);setRecruitPortraitOffset(0);}}
+                                className="w-full bg-slate-900 border border-emerald-500 text-white rounded-xl p-2 font-bold text-xs"
                               >
                                 <option value="Human">Human (Science 50, Nav 30, Eng 30, Com 30, Med 30 • +9/train)</option>
                                 <option value="Velox">Velox (Science 30, Nav 50, Eng 50, Com 0, Med 0 • +6/train)</option>
@@ -2565,9 +2675,12 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                               </select>
                             </div>
 
-                            <div className="flex items-center gap-3 rounded-xl border border-emerald-900 p-3" role="region" aria-label="Recruit portrait preview">
-                              <CrewPortrait member={recruitPreview} size="lg"/>
-                              <p className="text-slate-300">{crewNameMode==='unique'?'Unique mode creates new names inspired by this source and species.':'Existing mode chooses documented character names or established short forms.'} Portrait styles match where defined; unclassified alien designs stay neutral. This preview is the face your recruit will keep.</p>
+                            <div className="flex items-center gap-3 rounded-xl border border-emerald-900 p-2.5 sm:p-3" role="region" aria-label="Recruit portrait preview">
+                              <div className="flex flex-col items-center gap-1.5 shrink-0">
+                                <CrewPortrait member={recruitPreview} size="lg"/>
+                                <button type="button" onClick={()=>{setRecruitPortraitOffset(prev=>prev+1);gameAudio.playCrispClick();}} className="rounded-lg border border-emerald-700 bg-slate-900 hover:bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-emerald-300">Cycle face</button>
+                              </div>
+                              <p className="text-slate-300 text-[11px] leading-snug">{crewNameMode==='unique'?'Unique mode creates new names inspired by this source and species.':'Existing mode chooses documented character names or established short forms.'} Portrait styles match where defined; unclassified alien designs stay neutral. This preview is the face your recruit will keep.</p>
                             </div>
 
                             {/* Base Stats Preview */}
@@ -2617,7 +2730,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
               })()}
 
               {/* 3. CREW ASSIGNMENT ROOM */}
-              {activeRoomIndex === 2 && <CrewAssignments roster={crewRoster} posts={assignedPosts} hullCritical={hullIntegrity <= 50} onAssign={handleAssignCrew}/>}
+              {activeRoomIndex === 2 && <CrewAssignments roster={crewRoster} posts={assignedPosts} hullCritical={hullIntegrity <= 50} onAssign={handleAssignCrew} onAutoAssign={handleAutoAssignCrew}/>}
 
               {/* 4. BANK ROOM */}
               {activeRoomIndex === 3 && (
@@ -2682,7 +2795,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
 
                   {/* Mode Selector Buttons & Name Button */}
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-900/60 pb-2.5">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <button
                         onClick={() => {
                           setShipConfigMode('buy');
@@ -2752,7 +2865,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
 
                   {/* Dynamic Visual Hangar Schematic & Real-time Gauges */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="bg-slate-950/90 p-3.5 rounded-2xl border border-cyan-900/80 flex flex-col items-center justify-between relative overflow-hidden shadow-inner min-h-[300px] md:min-h-[340px]">
+                    <div data-gantry-card="true" className="bg-slate-950/90 p-3.5 rounded-2xl border border-cyan-900/80 flex flex-col items-center justify-between relative overflow-hidden shadow-inner min-h-[300px] md:min-h-[340px]">
                       <span className="self-start font-bold text-cyan-300 text-xs uppercase tracking-wider flex items-center gap-1.5 z-10 mb-1">
                         <Rocket size={14} className="text-yellow-400" />
                         GANTRY DRYDOCK LIFT • {shipName ? shipName.toUpperCase() : 'UNCHRISTENED VESSEL'}
@@ -2761,7 +2874,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                       {/* Dynamic Painted Starship Canvas Viewport */}
                       <div className="w-full flex-1 flex items-center justify-center relative min-h-[220px]">
                         <canvas
-                          style={{ width: '100%', height: '240px' }}
+                          data-gantry-canvas="ship-config" style={{ width: '100%', height: 'clamp(145px, 32dvh, 240px)' }}
                           className="rounded-xl filter drop-shadow-[0_0_15px_#00f0ff35]"
                           ref={(shipHangarCanvas) => {
                             gantryCanvasRef.current = shipHangarCanvas;
@@ -2808,10 +2921,10 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                       {shipConfigMode === 'buy' && (
                         <>
                           {/* Cargo Pods Buy */}
-                          <div className="p-3 bg-slate-950/90 rounded-2xl border border-slate-800 flex justify-between items-center">
-                            <div>
+                          <div className="p-3 bg-slate-950/90 rounded-2xl border border-slate-800 flex justify-between items-center gap-3">
+                            <div className="min-w-0 flex-1">
                               <strong className="text-yellow-400 block">External Cargo Pods ({cargoPods}/16)</strong>
-                              <span className="text-slate-400 text-[10px]">Buy: 500 M.U. • Sell: 500 M.U. (10 t mass, expands hold by 50 m³)</span>
+                              <span className="text-slate-400 text-[10px] block leading-snug">Buy: 500 M.U. • Sell: 500 M.U. (10 t mass, expands hold by 50 m³)</span>
                             </div>
                             <button
                               onClick={() => {
@@ -2835,7 +2948,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                                 handleSaveToSlot(activeSlot, { cargoPods: nextPods, credits: nextCreds });
                               }}
                               disabled={cargoPods>=16||credits<500}
-                              className="bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-slate-950 px-3 py-1.5 rounded-xl font-black text-xs shadow"
+                              className="shrink-0 whitespace-nowrap bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-slate-950 px-3 py-1.5 rounded-xl font-black text-xs shadow"
                             >
                               + Pod (500 M.U.)
                             </button>
@@ -2851,12 +2964,13 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                           ].map((mod) => {
                             const nextPart = mod.table[mod.curLvl];
                             return (
-                              <div key={mod.key} className="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800 flex justify-between items-center">
-                                <div>
+                              <div key={mod.key} className="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800 flex justify-between items-center gap-3">
+                                <div className="min-w-0 flex-1">
                                   <strong className="text-white block">{mod.label} [Class {mod.curLvl}]</strong>
-                                  {mod.key==='armor'&&<small className="block text-cyan-200">Tactical ceramic coverage: {mod.curLvl*20}% of hull skin</small>}
+                                  {mod.key === 'armor' && <small className="block text-cyan-200">{mod.curLvl > 0 ? `${armorAppearance(mod.curLvl).materialName}: ${mod.curLvl * 20}% of hull skin` : 'Base hull skin: 0% plated'}</small>}
+                                  {mod.key === 'shielding' && <small className="block text-cyan-200">{mod.curLvl > 0 ? shieldAppearance(mod.curLvl).architecture : 'Unshielded hull envelope'}</small>}
                                   <span className="text-[10px] text-slate-400">
-                                    {mod.curLvl > 0 ? mod.table[mod.curLvl - 1]?.name : 'None Installed'}
+                                    {mod.curLvl > 0 ? mod.table[mod.curLvl - 1]?.name : mod.key === 'armor' ? 'Standard Hull (250 pts)' : 'None Installed'}
                                   </span>
                                   <UpgradeComparison kind={mod.key} level={mod.curLvl} current={mod.table[mod.curLvl-1]} next={nextPart}/>
                                 </div>
@@ -2893,7 +3007,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                                         playerShieldPoints: newShields,
                                       });
                                     }}
-                                    className="bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-1 rounded-lg font-black text-xs shadow"
+                                    className="shrink-0 whitespace-nowrap bg-cyan-600 hover:bg-cyan-500 text-white px-3 py-1.5 rounded-lg font-black text-xs shadow"
                                   >
                                     Buy Cl.{mod.curLvl + 1} ({nextPart.buy.toLocaleString()} M.U.)
                                   </button>
@@ -2910,10 +3024,10 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                       {shipConfigMode === 'sell' && (
                         <>
                           {/* Sell Cargo Pod */}
-                          <div className="p-3 bg-slate-950/90 rounded-2xl border border-amber-900/80 flex justify-between items-center">
-                            <div>
+                          <div className="p-3 bg-slate-950/90 rounded-2xl border border-amber-900/80 flex justify-between items-center gap-3">
+                            <div className="min-w-0 flex-1">
                               <strong className="text-amber-300 block">External Cargo Pods ({cargoPods}/16)</strong>
-                              <span className="text-slate-400 text-[10px]">Sell price: 500 M.U. each</span>
+                              <span className="text-slate-400 text-[10px] block leading-snug">Sell price: 500 M.U. each</span>
                             </div>
                             <button
                               onClick={() => {
@@ -2937,7 +3051,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                                 handleSaveToSlot(activeSlot, { cargoPods: nextPods, credits: nextCreds });
                               }}
                               disabled={!canRemoveCargoPod(cargoPods,shipCargoVolume(enduriumFuel,cargoHold,artifactsInHold,specimensInHold))}
-                              className="bg-amber-700 hover:bg-amber-600 disabled:opacity-40 text-white px-3 py-1.5 rounded-xl font-bold text-xs"
+                              className="shrink-0 whitespace-nowrap bg-amber-700 hover:bg-amber-600 disabled:opacity-40 text-white px-3 py-1.5 rounded-xl font-bold text-xs"
                             >
                               Sell Pod (+500 M.U.)
                             </button>
@@ -2953,12 +3067,13 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                           ].map((mod) => {
                             const curPart = mod.curLvl > 0 ? mod.table[mod.curLvl - 1] : null;
                             return (
-                              <div key={mod.key} className="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800 flex justify-between items-center">
-                                <div>
+                              <div key={mod.key} className="p-2.5 bg-slate-900/90 rounded-xl border border-slate-800 flex justify-between items-center gap-3">
+                                <div className="min-w-0 flex-1">
                                   <strong className="text-white block">{mod.label} [Class {mod.curLvl}]</strong>
-                                  {mod.key==='armor'&&<small className="block text-cyan-200">Tactical ceramic coverage: {mod.curLvl*20}% of hull skin</small>}
+                                  {mod.key === 'armor' && <small className="block text-cyan-200">{mod.curLvl > 0 ? `${armorAppearance(mod.curLvl).materialName}: ${mod.curLvl * 20}% of hull skin` : 'Base hull skin: 0% plated'}</small>}
+                                  {mod.key === 'shielding' && <small className="block text-cyan-200">{mod.curLvl > 0 ? shieldAppearance(mod.curLvl).architecture : 'Unshielded hull envelope'}</small>}
                                   <span className="text-[10px] text-slate-400">
-                                    {curPart ? `${curPart.name} • Sell Value: ${curPart.sell.toLocaleString()} M.U.` : 'None Installed'}
+                                    {curPart ? `${curPart.name} • Sell Value: ${curPart.sell.toLocaleString()} M.U.` : mod.key === 'armor' ? 'Standard Hull (250 pts)' : 'None Installed'}
                                   </span>
                                 </div>
 
@@ -2983,7 +3098,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                                         playerArmorPoints: newArmor,
                                       });
                                     }}
-                                    className="bg-amber-700 hover:bg-amber-600 text-white px-3 py-1 rounded-lg font-bold text-xs"
+                                    className="shrink-0 whitespace-nowrap bg-amber-700 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg font-bold text-xs"
                                   >
                                     Sell (+{curPart.sell.toLocaleString()} M.U.)
                                   </button>
@@ -3303,33 +3418,33 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 border-b border-cyan-900/60 pb-2">
+                    <div data-trade-tabs="true" className="grid grid-cols-3 sm:flex sm:flex-wrap items-stretch sm:items-center gap-1.5 sm:gap-2 border-b border-cyan-900/60 pb-2">
                       <button
                         onClick={() => setTradeSubTab('minerals')}
-                        className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 ${
+                        className={`px-2 sm:px-3 py-1.5 rounded-xl font-bold flex flex-wrap sm:flex-nowrap items-center justify-center sm:justify-start text-center sm:text-left gap-1 sm:gap-1.5 text-[11px] sm:text-xs leading-tight ${
                           tradeSubTab === 'minerals' ? 'bg-cyan-600 text-white shadow' : 'bg-slate-900 text-slate-300'
                         }`}
                       >
-                        <Fuel size={14} />
-                        Minerals ({MINERAL_CATALOG.length})
+                        <Fuel size={13} className="shrink-0" />
+                        <span>Minerals ({MINERAL_CATALOG.length})</span>
                       </button>
                       <button
                         onClick={() => setTradeSubTab('artifacts')}
-                        className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 ${
+                        className={`px-2 sm:px-3 py-1.5 rounded-xl font-bold flex flex-wrap sm:flex-nowrap items-center justify-center sm:justify-start text-center sm:text-left gap-1 sm:gap-1.5 text-[11px] sm:text-xs leading-tight ${
                           tradeSubTab === 'artifacts' ? 'bg-amber-600 text-white shadow' : 'bg-slate-900 text-slate-300'
                         }`}
                       >
-                        <Sparkles size={14} />
-                        Precursor Relics ({artifactsInHold.length})
+                        <Sparkles size={13} className="shrink-0" />
+                        <span>Precursor Relics ({artifactsInHold.length})</span>
                       </button>
                       <button
                         onClick={() => setTradeSubTab('specimens')}
-                        className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 ${
+                        className={`px-2 sm:px-3 py-1.5 rounded-xl font-bold flex flex-wrap sm:flex-nowrap items-center justify-center sm:justify-start text-center sm:text-left gap-1 sm:gap-1.5 text-[11px] sm:text-xs leading-tight ${
                           tradeSubTab === 'specimens' ? 'bg-emerald-600 text-white shadow' : 'bg-slate-900 text-slate-300'
                         }`}
                       >
-                        <Heart size={14} />
-                        Captured Specimens ({specimensInHold.length})
+                        <Heart size={13} className="shrink-0" />
+                        <span>Captured Specimens ({specimensInHold.length})</span>
                       </button>
                     </div>
 
@@ -3551,17 +3666,18 @@ export function renderGameInterface(scope: GameInterfaceScope) {
               {activeRoomIndex === 6 && (
                 <div className="space-y-3 text-xs">
                   {/* Single Modular Starship Visualizer on Launch Gantry (Unified with Ship Configuration) */}
-                  <div className="bg-slate-950/90 p-4 rounded-2xl border border-cyan-900/80 flex flex-col items-center justify-between relative overflow-hidden shadow-inner min-h-[320px] md:min-h-[350px]">
+                  <div data-gantry-card="true" className="bg-slate-950/90 p-4 rounded-2xl border border-cyan-900/80 flex flex-col items-center justify-between relative overflow-hidden shadow-inner min-h-[320px] md:min-h-[350px]">
                     <span className="self-start font-bold text-cyan-300 text-xs uppercase tracking-wider flex items-center gap-1.5 mb-1.5 z-10">
                       <Rocket size={14} className="text-yellow-400" />
                       VESSEL LAUNCH GANTRY • {shipName ? shipName.toUpperCase() : 'UNCHRISTENED VESSEL'}
                     </span>
                     <div className="w-full flex-1 flex items-center justify-center relative min-h-[260px]">
                       <canvas
-                        style={{ width: '100%', height: '280px' }}
+                        data-gantry-canvas="docking" style={{ width: '100%', height: 'clamp(155px, 35dvh, 280px)' }}
                         className="rounded-xl filter drop-shadow-[0_0_15px_#00f0ff35]"
                         ref={(dockingBayCanvas) => {
                           dockingBayCanvasRef.current = dockingBayCanvas;
+                          if(dockingBayCanvas)dockingBayCanvas.dataset.gantryRole='docking';
                           renderGantryShipCanvas(
                             dockingBayCanvas,
                             assets,
@@ -3585,7 +3701,13 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                       <CheckCircle size={14} className="text-emerald-400" />
                       PRE-FLIGHT DEPARTURE STATUS
                     </span>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-slate-300">
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-slate-300">
+                      <div className="p-1.5 bg-slate-900 rounded-xl">
+                        <span className="text-slate-400 block text-[9px]">Vessel Name</span>
+                        <strong className={shipName.trim() ? 'text-emerald-400 text-xs truncate block' : 'text-red-400 text-xs block'}>
+                          {shipName.trim() || 'Unchristened'}
+                        </strong>
+                      </div>
                       <div className="p-1.5 bg-slate-900 rounded-xl">
                         <span className="text-slate-400 block text-[9px]">Hull Integrity</span>
                         <strong className={hullIntegrity >= 250 ? 'text-emerald-400 text-xs' : 'text-yellow-400 text-xs'}>
@@ -3647,6 +3769,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                   </button>
                 </div>
               )}
+              </div>
             </div>
           </div>
         </div>
@@ -3654,10 +3777,10 @@ export function renderGameInterface(scope: GameInterfaceScope) {
 
         {/* 3-PANEL SPACE & ENCOUNTER LAYOUT */}
         {(gameLocation as GameLocation) !== 'Starport' && (
-          <div data-flight-layout="true" data-science-focus={gameLocation==='In Orbit'&&activeConsoleMenu==='Science'} className="flex-1 min-h-0 w-full flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden bg-[#030712]">
-            {/* LEFT MAIN VIEW & BRIDGE CONSOLE */}
-            <div className="flight-main w-full flex flex-col shrink-0 lg:shrink lg:flex-1 min-h-0">
-              <div className="flight-scene w-full h-[min(50vh,420px)] min-h-[240px] shrink-0 lg:flex-1 lg:h-auto lg:min-h-0 relative overflow-hidden">
+          <div data-flight-layout="true" data-science-focus={gameLocation==='In Orbit'&&activeConsoleMenu==='Science'} className="flex-1 min-h-0 w-full flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-[#030712]">
+            {/* MAIN SPACE / ORBIT / PLANET VIEWPORT (LOCKED ON SCREEN) */}
+            <div data-system-view={gameLocation==='Star System'} data-bay-cinematic={cinematicStateRef.current==='dock'||cinematicStateRef.current==='launch'} className="flight-scene w-full h-[min(42dvh,380px)] min-h-[195px] shrink-0 lg:col-start-1 lg:row-start-1 lg:h-auto lg:min-h-0 relative overflow-hidden border-b border-cyan-900/60 lg:border-b-0">
+                {gameLocation==='Star System'&&<NavigationDestination planets={currentPlanets} focus={systemFocusIndex} onFocus={setSystemFocusIndex} nearbyIndex={nearbyPlanet?.index} x={systemShipXFrameRef.current} y={systemShipYFrameRef.current} dockAvailable={buttonActions.dock} busy={cinematicStateRef.current!=='none'} onDock={dockWithStarport} onOrbit={enterOrbit} onManeuver={handleStartManeuver} canManeuver={spaceActions.maneuver} planetImage={i=>assets[getPlanetMapAssetKey(currentPlanets[i],currentStar.x,currentStar.y).assetKey??'']?.src}/>}
                 <canvas
                   ref={canvasRef}
                   className="w-full h-full block cursor-crosshair"
@@ -3705,17 +3828,8 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                 {(gameLocation==='On Planet'||gameLocation==='Terrain Vehicle')&&<div role="group" aria-label="Ground view controls" className="absolute top-3 right-3 z-20 flex flex-wrap gap-2 rounded-xl border border-cyan-700 bg-slate-950/90 p-2 text-xs">
                   <button aria-label="Zoom out ground" disabled={groundZoom<=.4} onClick={()=>setGroundZoom(z=>clampGroundZoom(z/1.25))}>−</button><span>{Math.round(groundZoom*100)}%</span><button aria-label="Zoom in ground" disabled={groundZoom>=1.4} onClick={()=>setGroundZoom(z=>clampGroundZoom(z*1.25))}>+</button><button onClick={()=>setGroundZoom(1)}>Reset view</button>
                 </div>}
-                {gameLocation==='Star System'&&<div className="system-focus-control">
-                  <label htmlFor="system-focus">Navigation focus</label>
-                  <select id="system-focus" value={systemFocusIndex??''} onChange={e=>setSystemFocusIndex(e.target.value===''?null:Number(e.target.value))}>
-                    <option value="">All planets</option>
-                    {currentStar.planets.filter(p=>!destroyedPlanetKeys.includes(planetKey(currentStar.x,currentStar.y,p.orderIndex))).map((p,i)=><option key={p.orderIndex} value={i}>{p.name}</option>)}
-                  </select>
-                  {focusReading && <span>{focusReading}</span>}
-                  <span>Nearby action • {nearbyPlanet?`${nearbyPlanet.name}: ${nearbyPlanet.isHomeworld?'Dock':'Orbit'} available`:'Approach a planet for Orbit / Dock'}</span>
-                </div>}
                 {/* Star System Zoom Controls (+ / - buttons and zoom indicator) */}
-                {gameLocation === 'Star System' && (
+                {gameLocation === 'Star System' && cinematicStateRef.current==='none' && (
                   <div className="absolute top-4 right-4 z-20 flex flex-col items-center gap-1.5 glass-panel p-1.5 rounded-2xl border border-cyan-500/40 shadow-xl select-none">
                     <button
                       onClick={() => {
@@ -3797,8 +3911,10 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                 )}
               </div>
 
+            {/* SCROLLABLE LOWER CONSOLE & GAUGES/LOG (lg:contents ON DESKTOP) */}
+            <div data-flight-scroll="true" className="flight-main flex-1 min-h-0 w-full overflow-y-auto flex flex-col lg:contents">
               {/* BRIDGE CONSOLE WITH OFFICER BADGE */}
-              <div role="region" aria-label="Bridge console" tabIndex={0} className="bridge-console-panel w-full glass-panel p-3 flex flex-col gap-2 shrink-0 relative">
+              <div role="region" aria-label="Bridge console" tabIndex={0} className="bridge-console-panel w-full glass-panel p-3 flex flex-col gap-2 shrink-0 lg:col-start-1 lg:row-start-2 relative">
                 <DevUiTag id="#bridge-console" color="yellow" />
                 {/* 1. LANDING SCREEN TELEMETRY & CONTROLS */}
                 {(gameLocation as GameLocation) === 'Landing' && (
@@ -3889,7 +4005,18 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                         Disembark Rover
                       </button>
                       <button
+                        onClick={() => {setIsShipCargoModalOpen(true);setDescribedCargoItem(null);}}
+                        disabled={cinematicStateRef.current!=='none'}
+                        className="bg-slate-900 hover:bg-slate-800 border border-cyan-600 text-cyan-300 p-2.5 rounded-xl font-bold"
+                      >Cargo Hold</button>
+                      {vehicleHold.length > 0 && <button
+                        onClick={handleBoardStarship}
+                        disabled={cinematicStateRef.current!=='none'||fitCargo(vehicleHold,50+50*cargoPods-shipCargoVolume(enduriumFuel,cargoHold,artifactsInHold,specimensInHold)).accepted.length===0}
+                        className="bg-slate-900 hover:bg-slate-800 border border-cyan-600 text-cyan-300 p-2.5 rounded-xl font-bold"
+                      >Transfer Rover Cargo</button>}
+                      <button
                         onClick={handleLaunchFromPlanet}
+                        data-mira-control="Launch to Orbit"
                         disabled={!buttonActions.ascent}
                         className="bg-linear-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white p-2.5 rounded-xl font-black shadow-lg flex items-center justify-center gap-1.5"
                       >
@@ -4067,7 +4194,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                           </button>
 
                           {/* 3. Cargo */}
-                          <button
+                          <button data-mira-control="Rover Cargo"
                             onClick={() => {
                               setRoverCargoSubmenuOpen(true);
                               gameAudio.playCrispClick();
@@ -4081,6 +4208,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                           {/* 4. Look */}
                           <button
                             onClick={handleRoverLook}
+                            data-mira-control="Rover Look"
                             className="bg-amber-600 hover:bg-amber-500 border border-amber-300 text-slate-950 p-2 rounded-xl font-black shadow flex items-center justify-center gap-1"
                           >
                             <Eye size={13} />
@@ -4124,6 +4252,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                       {atBoardingRange && (
                         <button
                           onClick={handleBoardStarship}
+                          data-mira-control="Board Ship"
                           className="bg-amber-500 hover:bg-amber-400 text-slate-950 px-3.5 py-2 rounded-xl font-black shadow-lg flex items-center justify-center gap-1"
                         >
                           <Anchor size={14} />
@@ -4200,18 +4329,6 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                       </div>
 
                       {gameLocation === 'In Orbit' && <button type="button" onClick={breakOrbit} className="bg-emerald-700 hover:bg-emerald-600 border border-emerald-400 text-white px-3 py-2 rounded-lg font-black">Leave Orbit</button>}
-                      {gameLocation === 'Star System' && (
-                        <button
-                          data-testid="bridge-orbit"
-                          aria-label="Orbit planet"
-                          onClick={() => nearbyPlanet && enterOrbit(nearbyPlanet.index)}
-                          disabled={!nearbyPlanet}
-                          title={nearbyPlanet ? `Orbit ${nearbyPlanet.name}` : 'Move closer to a planet to establish orbit'}
-                          className="bg-cyan-600 hover:bg-cyan-500 disabled:bg-slate-900 disabled:text-slate-500 disabled:cursor-not-allowed border border-cyan-700 text-white px-3 py-1.5 rounded-lg font-black flex items-center gap-1.5"
-                        >
-                          <Globe size={14} /> [Orbit]
-                        </button>
-                      )}
                       {activeConsoleMenu !== 'Bridge' && activeConsoleMenu !== 'Maneuver' && (
                         <button
                           onClick={() => {
@@ -4924,10 +5041,9 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                   </>
                 )}
               </div>
-            </div>
 
-            {/* RIGHT DISPLAY PANEL & MESSAGE FEED */}
-            <div className="flight-sidebar w-full lg:w-[380px] h-[520px] lg:h-auto glass-panel flex flex-col min-h-0 border-l border-cyan-900/60 shrink-0 relative">
+              {/* RIGHT DISPLAY PANEL & MESSAGE FEED */}
+              <div className="flight-sidebar w-full lg:w-[380px] h-auto lg:h-full glass-panel flex flex-col min-h-0 border-t lg:border-t-0 lg:border-l border-cyan-900/60 shrink-0 lg:shrink lg:col-start-2 lg:row-start-1 lg:row-span-2 relative">
               <DevUiTag id="#panel-tactical-status" color="cyan" />
               <div className="p-3.5 flex flex-col gap-2 border-b border-cyan-950">
                 <span className="font-extrabold text-cyan-300 text-xs flex items-center gap-1.5 tracking-wider uppercase">
@@ -5105,6 +5221,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                   ))}
                 </div>
               </div>
+              </div>
             </div>
           </div>
         )}
@@ -5180,7 +5297,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                   borderColor: theme.border,
                   boxShadow: `0 0 35px ${theme.glow}40, inset 0 0 15px ${theme.glow}15`,
                 }}
-                className="w-full max-w-3xl glass-panel rounded-3xl p-5 md:p-6 shadow-2xl flex flex-col gap-4 text-slate-100 border-2 relative overflow-hidden"
+                data-comms-modal="true" className="w-full max-w-3xl glass-panel rounded-3xl p-5 md:p-6 shadow-2xl flex flex-col gap-4 text-slate-100 border-2 relative overflow-hidden"
               >
                 <DevUiTag id="#modal-subspace-comms" color="pink" />
                 {/* CRT Scanline effect overlay */}
@@ -6099,7 +6216,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
               backgroundPosition: 'center center',
               width: '100%',
             }}
-            className="w-full max-w-2xl glass-panel border-4 border-yellow-400 rounded-3xl p-6 shadow-2xl flex flex-col items-center text-center gap-4 text-slate-100 relative overflow-hidden"
+            data-victory-modal="true" className="w-full max-w-2xl glass-panel border-4 border-yellow-400 rounded-3xl p-6 shadow-2xl flex flex-col items-center text-center gap-4 text-slate-100 relative overflow-hidden"
           >
             {/* Holographic Gold Seal Background Watermark */}
             <div className="absolute top-4 right-4 w-28 h-28 rounded-full border-4 border-yellow-400/20 flex items-center justify-center pointer-events-none rotate-12">
@@ -6191,7 +6308,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
       {/* 3-PAGE PROLOGUE MODAL */}
       {introPage > 0 && (
         <MenuOverlay tone="neutral" zIndex={88}>
-          <div className="w-full max-w-2xl glass-panel rounded-3xl p-6 md:p-8 shadow-2xl flex flex-col justify-between gap-5 text-slate-100 border-2 border-cyan-400/80 min-h-[460px]">
+          <div data-prologue-modal="true" className="w-full max-w-2xl glass-panel rounded-3xl p-6 md:p-8 shadow-2xl flex flex-col justify-between gap-5 text-slate-100 border-2 border-cyan-400/80 min-h-0 sm:min-h-[460px]">
             {/* Header */}
             <div className="flex justify-between items-center border-b border-cyan-900/60 pb-3">
               <div className="flex items-center gap-3">
@@ -6942,7 +7059,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
       {/* ANIMATED TITLE SCREEN */}
       {gameState.status === 'START' && (
         <div
-          className="absolute inset-0 z-40 flex flex-col items-center justify-start p-4 overflow-y-auto bg-[#030712]"
+          data-title-screen="true" className="absolute inset-0 z-50 flex flex-col items-center justify-start p-4 overflow-y-auto bg-[#030712]"
         >
           <canvas
             ref={titleCanvasRef}
@@ -6988,15 +7105,25 @@ export function renderGameInterface(scope: GameInterfaceScope) {
             {/* Hero Action Buttons including Import Save */}
             <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <button
-                onClick={() => handleContinue()}
-                autoFocus
-                className="bg-linear-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 px-4 py-3 rounded-2xl font-black text-xs md:text-sm flex items-center justify-center gap-2 shadow-xl transition hover:scale-105"
+                onClick={() => {
+                  if (!hasSavedMission) return;
+                  gameAudio.resume();
+                  handleContinue();
+                }}
+                disabled={!hasSavedMission}
+                autoFocus={hasSavedMission}
+                title={hasSavedMission ? 'Resume your active saved mission' : 'No saved missions in Slots A–E yet'}
+                className="bg-linear-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:scale-100 text-slate-950 px-4 py-3 rounded-2xl font-black text-xs md:text-sm flex items-center justify-center gap-2 shadow-xl transition hover:scale-105"
               >
                 <Play size={16} className="fill-current text-slate-950" />
                 CONTINUE MISSION
               </button>
               <button
-                onClick={handleRequestNewMission}
+                onClick={() => {
+                  gameAudio.resume();
+                  handleRequestNewMission();
+                }}
+                autoFocus={!hasSavedMission}
                 className="bg-linear-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 px-4 py-3 rounded-2xl font-black text-xs md:text-sm flex items-center justify-center gap-2 shadow-xl transition hover:scale-105"
               >
                 <Sparkles size={16} />
@@ -7029,7 +7156,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
               </div>
 
               {slotActionNotice && <p role="status" className="text-cyan-200 text-xs">{slotActionNotice}</p>}
-              <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
                 {saveSlots.map((s) => {
                   const isSelected = activeSlot === s.slot;
                   const isDevSave = s.isDev || s.snapshot?.isDev;
@@ -7473,6 +7600,10 @@ export function renderGameInterface(scope: GameInterfaceScope) {
             </div>
 
             {/* Item description card if active */}
+            {gameLocation==='On Planet'&&vehicleHold.length>0&&<p className="text-sm text-amber-200" role="status">
+              Rover cargo retained: {vehicleHold.reduce((sum,item)=>sum+item.volume,0).toFixed(2)} m³. Ship space available: {Math.max(0,50+50*cargoPods-shipCargoVolume(enduriumFuel,cargoHold,artifactsInHold,specimensInHold)).toFixed(2)} m³.
+              {' '}Jettisoned cargo is lost. Keep fuel and mission objects. Close Cargo Hold and choose Transfer Rover Cargo after making room.
+            </p>}
             {describedCargoItem && (
               <div className="p-3.5 bg-cyan-950/80 border border-cyan-500/80 rounded-2xl space-y-1.5 text-xs shadow-inner">
                 <div className="flex justify-between items-center border-b border-cyan-800 pb-1">
@@ -8290,7 +8421,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
             <button onClick={() => setPauseMenuTab('crew')} className="px-3 py-1.5 rounded-lg bg-slate-900 text-cyan-300 font-bold text-xs">Crew Assignments</button>
             {pauseMenuTab === 'crew' && <>
               {crewAssignmentsNeedReview && <p role="alert" className="text-amber-300 text-sm">This older mission assigned one officer to multiple roles. Their first role is retained; repeated duties are vacant for review. Your saved checkpoint is unchanged until you confirm these assignments. You may leave vacancies in flight; launch from Starport requires six distinct living officers.</p>}
-              <CrewAssignments roster={crewRoster} posts={assignedPosts} hullCritical={hullIntegrity <= 50} onAssign={handleAssignCrew}/>
+              <CrewAssignments roster={crewRoster} posts={assignedPosts} hullCritical={hullIntegrity <= 50} onAssign={handleAssignCrew} onAutoAssign={handleAutoAssignCrew}/>
               {crewAssignmentsNeedReview && <button onClick={handleConfirmCrewAssignments} className="bg-cyan-600 text-white p-3 rounded-xl font-bold">Confirm crew assignments and save</button>}
               {crewAssignmentsNeedReview && <button onClick={handleCancelCrewReview} className="bg-slate-900 text-slate-300 p-3 rounded-xl font-bold">Cancel review and return to title without saving</button>}
             </>}
@@ -8305,7 +8436,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                   RESUME MISSION
                 </button>
                 <button
-                  onClick={() => handleSaveToSlot(activeSlot)}
+                  onClick={() => handleSaveToSlot(activeSlot, undefined, true)}
                   className="w-full bg-slate-900 hover:bg-slate-800 border border-cyan-600 text-cyan-300 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2"
                 >
                   <Database size={15} />
@@ -8523,7 +8654,7 @@ export function renderGameInterface(scope: GameInterfaceScope) {
                       </div>
                       <div className="flex flex-wrap justify-end items-center gap-1.5">
                         <button
-                          onClick={() => handleSaveToSlot(s.slot)}
+                          onClick={() => handleSaveToSlot(s.slot, undefined, true)}
                           className="bg-cyan-700 hover:bg-cyan-600 text-white px-2.5 py-1 rounded-lg font-bold text-xs"
                         >
                           Save

@@ -504,7 +504,8 @@ export class FakePlaygroundSDK {
     const container = document.createElement('div');
     container.style.display = 'grid';
     container.style.height = '100vh';
-    container.style.width = '100vw';
+    container.style.setProperty('height', '100dvh');
+    container.style.width = '100%';
     container.style.gap = '2px'; // Subtle divider lines
     container.style.backgroundColor = '#222'; // Divider color
 

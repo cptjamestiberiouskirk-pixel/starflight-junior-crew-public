@@ -9,7 +9,7 @@ does not include its ready-to-run EXE.
 ## Do I need development tools or administrator access?
 
 Not for the Windows tester. Extract everything and double-click the launcher.
-Developers need Node.js to build source. Windows may flag the unsigned launcher
+Developers need Node.js 22.12+ (Node.js 24 LTS recommended) to build source. Windows may flag the unsigned launcher
 as unfamiliar; do not disable protections to run a file you cannot verify with
 the maintainer. See [Windows setup](../WINDOWS_TESTING.md).
 
@@ -65,6 +65,14 @@ or a task already running. Read the nearby explanation rather than repeatedly cl
 Scan, wait, then analyze. Science skill and sensor condition affect information.
 Rescan before another analysis. Unknown/unexplored is not necessarily empty or
 safe, and special discoveries are not all revealed from orbit.
+
+## Why does Arth's scan show a toxic atmosphere and no life signs?
+
+Arth retains its canonical 1986 *Starflight* planetary data: ancient cataclysms
+left the outer crust barren with a methane and hydrogen cyanide atmosphere, so
+humanity and its allied species lived inside the subterranean Starport Arth
+shelter complex before returning to spaceflight. Orbital bioscans read the
+exposed surface rather than the shielded underground Starport.
 
 ## What are map counts and dashed circles?
 

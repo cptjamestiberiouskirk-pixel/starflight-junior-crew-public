@@ -41,8 +41,9 @@ export function tacticalCameraTarget(width:number,height:number,player:{x:number
   const vessels=[player,...ships];
   const xs=vessels.map(v=>v.x), ys=vessels.map(v=>v.y);
   const minX=Math.min(...xs), maxX=Math.max(...xs), minY=Math.min(...ys), maxY=Math.max(...ys);
-  const padding=Math.min(65,Math.min(width,height)/4);
-  const availableWidth=Math.max(1,width-padding*2), availableHeight=Math.max(1,height-padding*2);
+  const paddingX=Math.min(65,Math.min(width,height)/4);
+  const paddingY=height>=420?Math.min(108,Math.round(height*.2)):paddingX;
+  const availableWidth=Math.max(1,width-paddingX*2), availableHeight=Math.max(1,height-paddingY*2);
   // A fixed minimum zoom can push the player off a short or narrow viewport.
   const cellSize=Math.min(60,availableWidth/Math.max(2.4,maxX-minX+2.4),availableHeight/Math.max(2.4,maxY-minY+2.4));
   return {x:(minX+maxX)/2,y:(minY+maxY)/2,cellSize};

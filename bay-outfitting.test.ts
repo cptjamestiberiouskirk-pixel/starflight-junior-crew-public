@@ -35,6 +35,10 @@ export async function runBayOutfittingTests(){
    check(b[1][1]-b[0][1]>a[1][1]-a[0][1],'Higher authored class has a larger fitted fore-aft envelope');
   }
  }
+ module.update({...base,cargoPodsCount:2,armorClass:0,laserClass:0,missileClass:0});
+ check(JSON.stringify(module.diagnostics().visibleModels.sort())===JSON.stringify(['cargo-00','cargo-08']),'Two cargo pods mount as a symmetric rear port/starboard pair');
+ module.update({...base,cargoPodsCount:3,armorClass:0,laserClass:0,missileClass:0});
+ check(JSON.stringify(module.diagnostics().visibleModels.sort())===JSON.stringify(['cargo-00','cargo-01','cargo-08']),'Third cargo pod advances forward after completing the rear pair');
  module.update({...base,cargoPodsCount:16,armorClass:5,laserClass:0,missileClass:4});let d=module.diagnostics();
  check(d.cargoPods===16&&d.laserBarrels===0&&d.missileTubes===10,'Mixed and absent equipment bind independently');
  module.update(base);check(module.diagnostics().visibleModels.length===0,'Downgrade removes all prior equipment');
@@ -68,5 +72,17 @@ export async function runBayOutfittingTests(){
  check(actualPlates.length===5,'Actual hull skin is batched into five cumulative area bands');
  const forwardVertices=actualPlates.reduce((sum,o)=>{const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)>20)sum++;return sum;},0);
  check(forwardVertices>30,'Actual forward disc, bridge cap and rim keep their authored positions');
+ // Verify Tripo Studio H3.1 -> Blender 5.3 3D armor kit bands, clearance and glazing keepouts
+ const armorKitBytes=await fs.readFile(new URL('./assets/models/ship-armor-kit.glb',import.meta.url));
+ const armorKit=(await new GLTFLoader().parseAsync(armorKitBytes.buffer.slice(armorKitBytes.byteOffset,armorKitBytes.byteOffset+armorKitBytes.byteLength),'')).scene;
+ const orbitWithKit=orbit.clone(true);
+ const withCrests=new BayShipModules(orbitWithKit,template.clone(true),new Map([[1,texture],[2,texture],[3,texture],[4,texture],[5,texture]]),armorKit);
+ for(let tier=0;tier<=5;tier++){
+  withCrests.update({...base,armorClass:tier});
+  check(withCrests.diagnostics().armorCrestsVisible===tier,`Tripo 3D armor crests accumulate ${tier}/5 visible bands for class ${tier}`);
+ }
+ const crestBox=new THREE.Box3();
+ armorKit.traverse((m:any)=>{if(m.isMesh)crestBox.union(new THREE.Box3().setFromObject(m));});
+ check(crestBox.min.x>=-14.8625&&crestBox.max.x<=14.8625&&crestBox.min.y>=-28.47&&crestBox.max.y<=27.324&&crestBox.min.z>-.8&&crestBox.max.z<1.924,'Tripo 3D armor crests remain strictly within approved stowed flight clearance');
  return {passed,failed:0,results:[]};
 }

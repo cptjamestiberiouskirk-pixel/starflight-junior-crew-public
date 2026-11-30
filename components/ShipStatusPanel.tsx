@@ -1,0 +1,19 @@
+import React from 'react';
+import ScienceShipArt,{type ScienceOutfitting} from './ScienceShipArt';
+import {armorAppearance} from '../utils/armor-style';
+import {shieldAppearance} from '../utils/shield-effects';
+import {shipInstrumentState} from '../utils/ship-instruments';
+export default function ShipStatusPanel({status,outfitting,sensorHealth}:{status:{hull:number;shields:number;armor:number;fuel:number};outfitting?:ScienceOutfitting;sensorHealth:number}){
+ const s=shipInstrumentState({...status,armorClass:outfitting?.armorClass??0,shieldClass:outfitting?.shieldClass??0,raised:!!outfitting?.shieldsRaised,sensors:sensorHealth});
+ const pct=(n:number)=>Math.round(n*100)+'%';
+ const shieldLabel={'not-installed':'Not installed',depleted:'Depleted',standby:'Standby',raised:'Raised'}[s.shieldState];
+ const cards=[{field:'Shields',title:'Shield emitter',subtitle:s.shieldClass?shieldAppearance(s.shieldClass).name:'Deflector field generator',value:shieldLabel,detail:s.shieldClass?`Class ${s.shieldClass} · ${Math.round(status.shields)} / ${s.shieldClass*500} points`:'No energized field',ratio:s.shieldCharge,note:s.shieldClass?`${shieldAppearance(s.shieldClass).architecture}. Stored charge and raised shields are separate.`:'Stored charge and raised shields are separate.'},
+  {field:'Armor',title:'Armor',subtitle:s.armorClass?armorAppearance(s.armorClass).materialName:'Base hull protection',value:pct(s.armor),detail:`Class ${s.armorClass} · ${Math.round(status.armor)} / ${250*(s.armorClass+1)} points`,ratio:s.armor,note:s.armorClass?`${armorAppearance(s.armorClass).summary} · ${pct(s.armor)} protection remaining`:'No additional armor plating is installed.'},
+  {field:'Endurium fuel',title:'Endurium',subtitle:'Engine fuel crystals',value:status.fuel.toFixed(1)+' m³',detail:s.fuelState==='empty'?'Depleted':s.fuelState==='low'?'Low reserve':'Reserve aboard',ratio:null,note:'Fuel occupies cargo space. Keep a reserve for the journey home.'},
+  {field:'Sensors',title:'Sensors',subtitle:'Long range array',value:pct(s.sensors),detail:s.sensors<=0?'Inoperative':s.sensors<1?'Degraded':'Nominal',ratio:s.sensors,note:s.sensors<=0?'Repair the sensors before attempting a scan.':'Inspect planetary readings before descent.'}] as const;
+ const artProps={outfitting,hull:status.hull,armor:status.armor,shields:status.shields,fuel:status.fuel,sensorHealth};
+ return <section className="ship-instruments" aria-label="Live ship diagnostics">
+  <div className="ship-overview"><figure className="ship-hull-figure"><figcaption><small>LIVE CONFIGURATION</small><h4>Your exploration vessel</h4><p>Installed fittings · {outfitting?.cargoPods??0} cargo pods{s.armorClass?` · ${armorAppearance(s.armorClass).materialName}`:''}{s.shieldClass?` · ${shieldAppearance(s.shieldClass).name}`:''}</p></figcaption><ScienceShipArt field="Hull" {...artProps}/></figure><div className="ship-summary"><h4>General status</h4><dl>{[{label:'Hull',value:Math.round(status.hull)+' / 250',ratio:s.hull},...cards.map(c=>({label:c.title,value:c.value,ratio:c.ratio}))].map(c=><div key={c.label}><dt>{c.label}</dt><dd>{c.value}</dd>{c.ratio!==null&&<meter aria-label={c.label+' remaining'} min={0} max={1} value={c.ratio}/>}</div>)}</dl></div></div>
+  <div className="ship-equipment-grid">{cards.map(c=><article key={c.field} className="ship-equipment-card" data-science-status-field={c.field}><header><h4>{c.title}</h4><p>{c.subtitle}</p></header><div className="ship-equipment-body"><div className="ship-equipment-art"><ScienceShipArt field={c.field} {...artProps}/></div><div className="ship-equipment-reading"><small>{c.field==='Endurium fuel'?'VOLUME':'STATUS'}</small><strong>{c.value}</strong><p>{c.detail}</p>{c.ratio!==null&&<meter aria-label={c.title+' integrity'} min={0} max={1} value={c.ratio}/>}</div></div><p className="ship-equipment-note">{c.note}</p></article>)}</div>
+ </section>;
+}

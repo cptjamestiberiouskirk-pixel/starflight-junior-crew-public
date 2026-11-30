@@ -264,15 +264,28 @@ export class AlienVoiceEngine {
         }
       });
 
-      // Resume context on first user interaction
+      // Resume/prime voice context on user gestures until running (do not use
+      // { once: true }, which fires while this.ctx is still null or on a touchstart
+      // that mobile Chrome ignores before pointerup/click).
+      const events = ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'] as const;
+      const cleanup = () => {
+        for (const type of events) window.removeEventListener?.(type, unlock);
+      };
       const unlock = () => {
-        if (this.ctx && this.ctx.state === 'suspended') {
-          void this.ctx.resume().catch(() => {});
+        if (this.isMuted || this.volume <= 0 || (typeof document !== 'undefined' && document.hidden)) return;
+        const ctx = this.getAudioContext();
+        if (!ctx) return;
+        if (ctx.state === 'running') {
+          cleanup();
+          return;
+        }
+        if (ctx.state === 'suspended') {
+          void ctx.resume().then(() => {
+            if (this.ctx?.state === 'running') cleanup();
+          }).catch(() => {});
         }
       };
-      window.addEventListener('pointerdown', unlock, { once: true });
-      window.addEventListener('keydown', unlock, { once: true });
-      window.addEventListener('touchstart', unlock, { once: true });
+      for (const type of events) window.addEventListener?.(type, unlock, { passive: true });
     }
   }
 

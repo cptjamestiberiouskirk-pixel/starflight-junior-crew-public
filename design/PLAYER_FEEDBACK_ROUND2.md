@@ -71,7 +71,7 @@ Created: one Meshy atlas (task `01a16b35-9ec0-7425-91a2-72a05e247fe8`, six credi
 
 Retired from active presentation: old 3-second flat docking-arrival path, primitive mining beam and previous mining timbre, repeated expensive globe/cloud projection and misplaced armor overlays. CPU globe fallback remains. No original asset was newly deleted. The pre-existing historical retired sun archive remains untouched. Music and recorded voices are preserved; the landing speech sequencing changed, not its words or recording IDs.
 
-The latest user instruction prohibits Blender. Project guidance now records Meshy, Mirelo, Sonilo, ElevenLabs or custom AI work as the permitted paths. Existing approved artwork/models are retained; no new Blender render was used in this continuation.
+At the time of this continuation, the user prohibited Blender. Existing approved artwork/models were retained; no new Blender render was used in this continuation. The November 14, 2026 instruction now permits Blender to manage and manipulate Tripo 3D-generated models, but not generate models; see current AGENTS.md for the authoritative routing.
 
 ## Design comparison and limits
 

@@ -80,7 +80,7 @@ removed from the current source tree without rewriting Git history.
 
 ## Reproduce the standalone build
 
-Use Node.js 24 and npm with the committed lockfile:
+Use Node.js 22.12+ (Node.js 24 LTS recommended) and npm with the committed lockfile:
 
 ```sh
 npm ci

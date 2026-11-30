@@ -78,6 +78,8 @@ for(const row of shipManifest.images){
 }
 const kitName=readdirSync(new URL('assets/',dist)).find(n=>n.startsWith('ship-outfitting-kit-')&&n.endsWith('.glb'));assert(kitName);
 assert.equal(createHash('sha256').update(readFileSync(new URL('assets/'+kitName,dist))).digest('hex'),createHash('sha256').update(readFileSync(new URL('assets/models/ship-outfitting-kit.glb',root))).digest('hex'));
+const armorKitName=readdirSync(new URL('assets/',dist)).find(n=>n.startsWith('ship-armor-kit-')&&n.endsWith('.glb'));assert(armorKitName,'Missing Tripo 3D armor kit GLB');
+assert.equal(createHash('sha256').update(readFileSync(new URL('assets/'+armorKitName,dist))).digest('hex'),createHash('sha256').update(readFileSync(new URL('assets/models/ship-armor-kit.glb',root))).digest('hex'));
 for(let tier=1;tier<=5;tier++){
  const name=readdirSync(new URL('assets/',dist)).find(n=>n.startsWith('ship-armor-'+tier+'-')&&n.endsWith('.png'));assert(name);
  assert.equal(createHash('sha256').update(readFileSync(new URL('assets/'+name,dist))).digest('hex'),createHash('sha256').update(readFileSync(new URL('assets/models/ship-armor-'+tier+'.png',root))).digest('hex'));
@@ -86,6 +88,6 @@ assert.equal(createHash('sha256').update(readFileSync(new URL('assets/ships/cata
 console.log('PASS: all 3672 approved ship masters preserved; selected runtime images, catalog, kit and five armor maps verified.');
 
 const crewManifest=JSON.parse(readFileSync(new URL('assets/crew/manifest.json',root),'utf8'));
-assert.equal(crewManifest.count,50);assert.equal(new Set(crewManifest.images.map(r=>r.id)).size,50);
+assert.equal(crewManifest.count,75);assert.equal(new Set(crewManifest.images.map(r=>r.id)).size,75);
 for(const row of crewManifest.images)for(const where of [root,dist])assert.equal(createHash('sha256').update(readFileSync(new URL(row.path,where))).digest('hex'),row.sha256,'Crew portrait differs '+row.path);
-console.log('PASS: all 50 new animated crew atlases match source and production SHA-256; original five atlases preserved.');
+console.log('PASS: all 75 animated crew atlases match source and production SHA-256; original five atlases preserved.');

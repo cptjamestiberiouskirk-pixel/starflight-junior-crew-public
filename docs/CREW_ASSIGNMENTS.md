@@ -21,6 +21,10 @@ appears. This is advice for one role at a time, not an automatic allocation of t
 whole crew.
 
 Assigned and deceased officers retain their displayed skill values, with unavailable
-options disabled and the reason included. Recommendations never assign anyone,
-write a save, alter skills, or change recruitment, training or launch rules.
-Existing saved assignments and crew identities remain intact.
+options disabled and the reason included. Dropdown `(Recommended)` labels never
+assign anyone passively, write a save, alter skills, or change recruitment,
+training or launch rules. Clicking **Auto-Assign Recommended** explicitly fills
+any vacant or deceased bridge posts in specialist-first order (Doctor,
+Communications, Science Officer, Navigator, Engineer, Captain) without
+displacing living officers already seated in a role. Existing saved assignments
+and crew identities remain intact.

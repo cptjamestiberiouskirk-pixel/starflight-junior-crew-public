@@ -69,8 +69,11 @@ export function runSaveRenderSafetyTests() {
     }
     for(const value of [0,.5,1000000,Number.MAX_SAFE_INTEGER,...(signed?[-.5,-15000,-Number.MAX_SAFE_INTEGER]:[])]){
       if(name==='artifactStock.price'&&value===0)continue; // The existing catalog schema requires a positive ask.
-      const p=fresh();mutate(p,value);for(const raw of encodings(p))check(!!decodeSaveFromBase64(raw),`Retain signed, fractional and inclusive precision-safe historical ${name}`);
-      check(!!restorableSaveSlot(p.data,'E'),`Legacy restore keeps valid ${name} unchanged`);
+      // Money precision alone no longer makes fabricated artifact definitions or
+      // depot asks valid. Wallets, ledgers and specimen valuations retain this domain.
+      const expected=!name.startsWith('artifactsInHold.')&&name!=='artifactStock.price';
+      const p=fresh();mutate(p,value);for(const raw of encodings(p))check(!!decodeSaveFromBase64(raw)===expected,`Precision-safe ${name} also respects catalog consistency`);
+      check(!!restorableSaveSlot(p.data,'E')===expected,`Legacy restore shares consistency checks for ${name}`);
     }
   }
   for(const credits of [0,.5,-.5,1000000,-15000,Number.MAX_SAFE_INTEGER,-Number.MAX_SAFE_INTEGER]){

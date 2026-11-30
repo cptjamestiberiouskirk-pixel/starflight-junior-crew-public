@@ -44,3 +44,28 @@ export function filterBridgeMessages<T extends BridgeMessage>(rows:readonly T[],
  const query=search.trim().toLocaleLowerCase();
  return rows.filter(m=>(type==='all'||(m.type??'info')===type)&&(!query||`${m.speaker??''} ${m.post??''} ${m.text}`.toLocaleLowerCase().includes(query)));
 }
+export const STARTER_CREW_RACES:readonly Species[]=['Human','Human','Velox','Velox','Thrynn','Elowan'];
+export const ALL_RECRUIT_RACES:readonly Species[]=['Human','Velox','Thrynn','Elowan','Android'];
+/** Returns missing role-specialist species needed to reach a 6-member All-Trainable bridge crew (capped at 25 total files). */
+export function missingStarterCrewRaces(roster:readonly Pick<CrewMember,'race'|'alive'>[]):Species[]{
+ const slotsRemaining=Math.max(0,25-roster.length);
+ const living=roster.filter(c=>c.alive);
+ const neededCount=Math.min(slotsRemaining,Math.max(0,6-living.length));
+ if(neededCount<=0)return[];
+ if(living.length===0)return STARTER_CREW_RACES.slice(0,neededCount);
+ const counts:Record<Species,number>={Human:0,Velox:0,Thrynn:0,Elowan:0,Android:0};
+ for(const c of living)counts[c.race]=(counts[c.race]??0)+1;
+ const targetOrder:Species[]=['Elowan','Thrynn','Human','Velox','Human','Velox'];
+ const targetQuota:Record<Species,number>={Human:0,Velox:0,Thrynn:0,Elowan:0,Android:0};
+ const missing:Species[]=[];
+ for(const race of targetOrder){
+  targetQuota[race]++;
+  if(counts[race]<targetQuota[race]){missing.push(race);if(missing.length>=neededCount)break;}
+ }
+ while(missing.length<neededCount)missing.push('Human');
+ return missing;
+}
+export function pickRandomRecruitSpecies(random=Math.random):Species{
+ const roll=random();const f=Number.isFinite(roll)?Math.min(.999999999,Math.max(0,roll)):0;
+ return ALL_RECRUIT_RACES[Math.floor(f*ALL_RECRUIT_RACES.length)];
+}

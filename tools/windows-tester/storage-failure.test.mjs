@@ -28,7 +28,7 @@ try{
  });
  await check('storage-recovery-clears-warning-after-a-verified-save',async()=>{
   await open();await importer('B','RECOVERED B');await failWrites();await button('Restore Mission to Slot B').click();await launchImported();assert((await page.locator('[data-autosave-toast]').innerText()).includes('Session save only'));
-  await page.evaluate(()=>window.restoreQAStorage());await button('PAUSE').click();await button('Mission').click();await button('Save Mission (Slot B)').click();await page.waitForFunction(()=>document.querySelector('[data-autosave-toast]')?.textContent.includes('Autosaved'));assert.equal(JSON.parse(await disk(key('B'))).snapshot.shipName,'RECOVERED B');await page.waitForTimeout(2800);assert.equal(await page.locator('[data-autosave-toast]').count(),0);
+  await page.evaluate(()=>window.restoreQAStorage());await button('PAUSE').click();await button('Mission').click();await button('Save Mission (Slot B)').click();await page.waitForFunction(()=>document.querySelector('[data-autosave-toast]')?.textContent.includes('Saved to Slot B'));assert.equal(JSON.parse(await disk(key('B'))).snapshot.shipName,'RECOVERED B');await page.waitForTimeout(2800);assert.equal(await page.locator('[data-autosave-toast]').count(),0);
  });
  await check('durable-import-is-not-mislabeled-as-session-only',async()=>{
   await open();await importer('B','DURABLE B');await button('Restore Mission to Slot B').click();assert(await page.getByText(/Mission restored to Slot B!/).isVisible());await launchImported();assert((await page.locator('[data-flight-hud]').innerText()).includes('DURABLE B'));assert.equal(await page.getByText(/Session save only/).count(),0);assert.equal(JSON.parse(await disk(key('B'))).snapshot.shipName,'DURABLE B');

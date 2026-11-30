@@ -341,11 +341,17 @@ export function runShipTests(): { passed: number; failed: number; results: strin
   {
     const original=globalThis.Image;globalThis.Image=CompleteConfigurationImage as any;
     try{
-      for(const [count,expected] of [[10,'c10'],[20,'c16']] as const){
+      for(const [count,expected] of [[1,'c01'],[20,'c16']] as const){
         const ctx=new MockCanvasContext2D();
         drawUnifiedPlayerShip({ctx:ctx as any,x:0,y:0,headingRad:0,lengthPx:64,engineClass:1,isMoving:false,cargoPodsCount:count,shieldsActive:false,inNebula:false});
         const draws=ctx.calls.filter(c=>c.method==='drawImage');
         assert(draws.length===1&&draws[0].args[0].src.includes('ship-'+expected+'-a0-l0-m0.png'),'Whole-ship image selects the exact bounded cargo configuration');
+      }
+      {
+      const pairCtx=new MockCanvasContext2D();
+      drawUnifiedPlayerShip({ctx:pairCtx as any,x:0,y:0,headingRad:0,lengthPx:64,engineClass:1,isMoving:false,cargoPodsCount:10,shieldsActive:false,inNebula:false});
+      const pairDraws=pairCtx.calls.filter(c=>c.method==='drawImage');
+      assert(pairDraws.length===2&&pairDraws[0].args[0].src.includes('ship-c05-a0-l0-m0.png')&&pairDraws[1].args[0].src.includes('ship-c13-a0-l0-m0.png'),'Ten cargo pods pair five rear port pods (c05) with five rear starboard pods (c13)');
       }
     }finally{clearShipArtCache();globalThis.Image=original;}
   }

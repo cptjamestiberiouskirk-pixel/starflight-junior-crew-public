@@ -78,6 +78,24 @@ export async function runMusicTests() {
     const previousCount=contexts.length;
     mockWindow.AudioContext=class extends Context{constructor(){super();contexts.push(this);}};fallback.start();
     check(contexts.length===previousCount+1&&contexts.at(-1)!.sources.length>0,'A context unavailable on the first attempt can be retried');fallback.stop(true);
+    const gestureListeners=new Map<string,Set<()=>void>>();
+    mockWindow.addEventListener=(type:string,cb:()=>void)=>{if(!gestureListeners.has(type))gestureListeners.set(type,new Set());gestureListeners.get(type)!.add(cb);};
+    mockWindow.removeEventListener=(type:string,cb:()=>void)=>{gestureListeners.get(type)?.delete(cb);};
+    let allowResume=false;
+    mockWindow.AudioContext=class extends Context{
+      constructor(){super();this.state='suspended';contexts.push(this);}
+      async resume(){if(!allowResume)throw new Error('NotAllowedError on touchstart');this.state='running';}
+    };
+    const mobileEngine=new ProceduralMusicEngine();mobileEngine.setVolume(.5);mobileEngine.start();
+    const mobileCtx=contexts.at(-1)!;
+    for(const cb of gestureListeners.get('touchstart')??[])cb();
+    await Promise.resolve();
+    check(mobileCtx.state==='suspended'&&(gestureListeners.get('pointerup')?.size??0)>0,'Rejected touchstart resume retains mobile pointerup/click unlock listeners');
+    allowResume=true;
+    for(const cb of gestureListeners.get('pointerup')??[])cb();
+    await Promise.resolve();
+    check(mobileCtx.state==='running'&&(gestureListeners.get('pointerup')?.size??0)===0,'Subsequent pointerup unlocks suspended mobile audio and cleans up listeners');
+    mobileEngine.stop(true);
     const raw=ctx.createBuffer(2,20000,16000);
     for(let channel=0;channel<2;channel++)for(let i=1000;i<19000;i++)raw.data[channel][i]=.4*Math.sin(2*Math.PI*200*(i-1000)/16000);
     const authored=resolveLoopBoundaries(raw as any,{startSec:.1,endSec:1,crossfadeSec:.1});

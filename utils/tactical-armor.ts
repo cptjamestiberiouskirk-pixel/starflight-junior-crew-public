@@ -107,13 +107,22 @@ export function buildTacticalArmor(parent:THREE.Object3D){
  return {geometries,bandAreas,totalArea:bandAreas.reduce((n,a)=>n+a,0),facingAreas,patches:rows.length,keepouts};
 }
 
-/** Reuse actual approved ceramic tiles as a material atlas. No new source image
- * is generated, and every selected geometric plate is opaque underneath it. */
-export function approvedCeramicAtlas(source:THREE.Texture|undefined){
+const TIER_BACKINGS=['#dce8e9','#9fb4c4','#5b6f84','#58498c','#2d2522','#a98e47'];
+/** Build a 512x512 4x4 surface atlas from plated zones of the Tripo-Blender
+ * orthographic armor layer (all sampled patches lie within Class 1+ vital zones). */
+export function classArmorAtlas(source:THREE.Texture|undefined,tier=5){
  const image=source?.image;if(!image||typeof document==='undefined')return source??null;
  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const ctx=canvas.getContext('2d');if(!ctx)return source!;
- const white=[[221,91,38,28],[201,121,38,28],[241,121,38,28],[221,151,38,28]],dark=[201,481,38,28];
- ctx.fillStyle='#e8f0f2';ctx.fillRect(0,0,512,512);
- for(let i=0;i<16;i++){const rect=i===3||i===12?dark:white[i%white.length];ctx.drawImage(image,...rect as [number,number,number,number],i%4*128,Math.floor(i/4)*128,128,128);}
- const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;texture.name='Reused approved ceramic tile material';return texture;
+ const clamped=Math.max(1,Math.min(5,Math.floor(tier||5)));
+ // Sample plated engineering & saucer-collar patches present in every class 1..5
+ const patches:readonly [number,number,number,number][]=[
+  [855,205,44,34],[885,355,44,34],[995,215,44,34],[995,350,44,34],
+  [215,248,44,34],[215,318,44,34],[265,248,44,34],[265,318,44,34],
+ ];
+ ctx.fillStyle=TIER_BACKINGS[clamped];ctx.fillRect(0,0,512,512);
+ for(let i=0;i<16;i++){const rect=patches[i%patches.length];ctx.drawImage(image,...rect,i%4*128,Math.floor(i/4)*128,128,128);}
+ const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;texture.name=`Tripo armor class ${clamped} atlas`;return texture;
+}
+export function approvedCeramicAtlas(source:THREE.Texture|undefined){
+ return classArmorAtlas(source,5);
 }

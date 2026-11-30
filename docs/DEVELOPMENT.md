@@ -5,7 +5,7 @@ For playing, use the [Windows tester](../WINDOWS_TESTING.md) or
 
 ## Source setup
 
-Install Node.js 24 and Git. Personal source use is governed by
+Install Node.js 22.12+ (Node.js 24 LTS recommended) and Git. Personal source use is governed by
 [LICENSE.md](../LICENSE.md); public access does not grant unrestricted reuse.
 
 ~~~sh
@@ -22,11 +22,6 @@ process merely to free a port. The asset library makes a clone substantially
 larger than a typical source-only JavaScript project.
 
 ## Validate and preview
-
-The [November 11 source verification](VERIFICATION_2026-11-11-SOURCE.md) records
-the current checks and their limits. A fresh clone uses the approved PNG ship
-images unless you generate the optional optimized cache described below. Both
-build paths are supported; their bundle filenames need not match.
 
 ~~~sh
 npm run typecheck

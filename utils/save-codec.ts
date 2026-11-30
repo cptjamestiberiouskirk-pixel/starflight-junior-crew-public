@@ -3,6 +3,8 @@ import {validPlanetSurvey} from './planet-survey';
 import {survivingPlanets} from './gameplay-rules';
 import {validPlanetScan,scanPlanetKey} from './planet-scans';
 import type { SaveSlotData } from '../App';
+import {validTutorialSave} from './tutorial-save';
+import {validSaveConsistency} from './save-consistency';
 import { UNIVERSE } from '../galaxy';
 import {PARSED_COMM_LINES,resolveRaceId} from '../src/commData';
 import {saveRenderCoordinatesAreSafe} from './render-safety';
@@ -93,6 +95,7 @@ function surface(value:unknown) {
 export function isPlayableSave(data: unknown): data is SaveSlotData {
   if (!saveStructureWithinBudget(data) || !record(data) || !record(data.snapshot)) return false;
   const s = data.snapshot;
+  if(s.miraGuide!==undefined&&!validTutorialSave(s.miraGuide))return false;
   if(!saveRenderCoordinatesAreSafe(s))return false;
   if (!locations.includes(s.location) || typeof s.shipName !== 'string') return false;
   if (s.settings!==undefined) {
@@ -234,7 +237,7 @@ export function isPlayableSave(data: unknown): data is SaveSlotData {
   for (const [key, min, max] of [['stardateDay', 1, 30], ['stardateMonth', 1, 10], ['stardateYear', 4620, 99999], ['stardateHour', 0, 23]] as const) {
     if (!Number.isInteger(s[key]) || s[key] < min || s[key] > max) return false;
   }
-  return validSaveCollections(data);
+  return validSaveCollections(data)&&validSaveConsistency(s);
 }
 
 /** Storage is a second untrusted entry point. Metadata-only prototype slots

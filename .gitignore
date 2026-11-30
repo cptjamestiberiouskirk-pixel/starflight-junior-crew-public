@@ -7,5 +7,6 @@ dist/
 !.env.example
 *.log
 artifacts/
+.codex-attachments/
 # Original generation candidates are preserved locally; the game uses assets/images.
 6886860557711997147/

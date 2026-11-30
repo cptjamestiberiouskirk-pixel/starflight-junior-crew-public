@@ -15,6 +15,7 @@ disabled-state explanations take precedence over shortcuts.
 | Flight | Navigation → Maneuver; WASD / arrows | Directional maneuvering |
 | Small-screen flight | Visible steering pad | Hold a direction; release to stop issuing thrust |
 | System/hyperspace | + / = and − | Zoom main flight view |
+| Near planet / Starport Arth (system flight) | Space | Dock at Starport Arth or enter planet orbit within approach range |
 | Starmap | Visible zoom/view controls | Inspect chart; read its legend |
 | Orbit | Leave Orbit | Return to system flight |
 | Science | Scan planet, Analyze reading, tabs | Measure, interpret and inspect |
@@ -50,8 +51,10 @@ they are not needed to play and can mark a mission as a development save.
 Crew guidance opens an optional hint based on the current location, equipment,
 crew availability and received bulletins. Hide it with the same button.
 In a star system, Navigation focus marks a planet and shows an edge pointer when
-it is outside the view. It does not steer the ship; approach and use the existing
-Orbit or Dock controls. These presentation choices reset when the game reloads.
+it is outside the view. It does not steer the ship; approach it, then press Space
+or use the Orbit or Dock controls. With a planet focused, Space acts only on that
+planet and only within its approach range (the green ring). These presentation
+choices reset when the game reloads.
 
 Ship Configuration previews the next equipment class beside the current class,
 including its capacity or damage, mass and purchase price. Selecting a preview

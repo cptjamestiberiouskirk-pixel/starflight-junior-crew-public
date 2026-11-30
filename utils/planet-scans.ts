@@ -48,5 +48,6 @@ export function planetAnalysisFields(p:StarPlanet) {
   ];
 }
 export function planetSensorSummary(p:StarPlanet) {
-  return `Mass: ${planetMassTons(p.mass)} • Bio density: ${p.bioDensity}% • Mineral density: ${p.mineralDensity}% • Atmosphere: ${p.gases.join(', ')||'None'} • Hydrosphere: ${p.hydrosphereCompound||'None'} • Lithosphere: ${p.minerals.map(m=>m.name).join(', ')||'None'}`;
+  const base = `Mass: ${planetMassTons(p.mass)} • Bio density: ${p.bioDensity}% • Mineral density: ${p.mineralDensity}% • Atmosphere: ${p.gases.join(', ')||'None'} • Hydrosphere: ${p.hydrosphereCompound||'None'} • Lithosphere: ${p.minerals.map(m=>m.name).join(', ')||'None'}`;
+  return p.isHomeworld ? `${base} • Shelter note: Subterranean Starport Arth complex; surface biosphere absent since pre-shelter era` : base;
 }

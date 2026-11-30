@@ -173,7 +173,7 @@ See the [complete controls reference](docs/CONTROLS.md) for mining console flow,
 
 ## Build from Source
 
-Source setup is optional for players using the private Windows ZIP. Developers with **Node.js 24** (`engines.node >= 22.12.0`) and Git can clone and run locally:
+Source setup is optional for players using the private Windows ZIP. Developers with **Node.js 22.12+** (**Node.js 24 LTS** recommended, `engines.node >= 22.12.0`) and Git can clone and run locally:
 
 ```sh
 npm ci

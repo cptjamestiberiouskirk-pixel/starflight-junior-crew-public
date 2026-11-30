@@ -712,7 +712,6 @@ export const RACE_BANTER_LIBRARY: Record<Species, Partial<Record<BanterEventType
     ],
     break_orbit: [
       'Breaking orbit. Planetary extraction completed to maximum commercial threshold.',
-      'Leaving orbit. Fuel cost of departure: 1.2 m³. Expected profit margin: satisfactory.',
       'Ascending to sublight transit. Next waypoint must yield higher profit density.',
       'Departing gravity trough. Onward to more lucrative orbital assets.',
     ],
@@ -999,7 +998,6 @@ export const RACE_BANTER_LIBRARY: Record<Species, Partial<Record<BanterEventType
       'Releasing our orbital embrace. Thank you, gentle world, for sheltering our passage.',
       'Breaking orbit with soft thruster whispers. Onward to the next celestial garden.',
       'Departing the gravity well like autumn leaves drifting from a high branch.',
-      'Ascending into the deep quiet of hyperspace once more.',
     ],
     landing_start: [
       'Descending toward the soil. The atmosphere caresses our hull like a warm summer rain.',
@@ -1842,6 +1840,11 @@ class BanterEngine {
 
 export const banterEngine = new BanterEngine();
 
+const RETIRED_VOICED_BANTER_LINES = [
+  'Leaving orbit. Fuel cost of departure: 1.2 m³. Expected profit margin: satisfactory.',
+  'Ascending into the deep quiet of hyperspace once more.',
+];
+
 export function getAllBanterLines(): string[] {
   const lines: string[] = [];
   for (const species of Object.values(RACE_BANTER_LIBRARY)) {
@@ -1863,6 +1866,9 @@ export function getAllBanterLines(): string[] {
   }
   for (const nick of DOCKER_NICKNAMES) {
     lines.push(nick);
+  }
+  for (const retired of RETIRED_VOICED_BANTER_LINES) {
+    lines.push(retired);
   }
   return lines;
 }

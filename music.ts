@@ -54,14 +54,23 @@ export class ProceduralMusicEngine {
       this.masterGain.gain.setValueAtTime(initialGain, this.ctx.currentTime);
       this.masterGain.connect(this.ctx.destination);
 
+      const events = ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'] as const;
+      const cleanup = () => {
+        for (const type of events) window.removeEventListener?.(type, unlock);
+      };
       const unlock = () => {
-        if (this.isPlaying && this.ctx && this.ctx.state === 'suspended') {
-          void this.ctx.resume().catch(() => {});
+        if (!this.isPlaying || this.isMuted || !this.ctx) return;
+        if (this.ctx.state === 'running') {
+          cleanup();
+          return;
+        }
+        if (this.ctx.state === 'suspended') {
+          void this.ctx.resume().then(() => {
+            if (this.ctx?.state === 'running') cleanup();
+          }).catch(() => {});
         }
       };
-      window.addEventListener('pointerdown', unlock, { once: true });
-      window.addEventListener('keydown', unlock, { once: true });
-      window.addEventListener('touchstart', unlock, { once: true });
+      for (const type of events) window.addEventListener?.(type, unlock, { passive: true });
       return this.ctx;
     } catch {
       return null;

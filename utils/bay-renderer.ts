@@ -6,15 +6,20 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import manifest from '../assets/models/docking-bay-manifest.json';
 import {bayLaunchPose,bayDockPose,bayCameraFov} from './bay-flight';
+import {cockpitBayPose,drawCockpitWindow} from './cockpit-bay';
+import {loadBayCargo} from './bay-cargo-prop';
+import {drawBayThresholdShieldShimmer} from './shield-effects';
 
 const textures=new Map<string,THREE.Texture>();
 const armorMaps=new Map<number,THREE.Texture>();
 let approvedKit:THREE.Group;
-let orbitKit:THREE.Group,orbitHull:THREE.Group|null=null,orbitOutfitting:BayShipModules|null=null;
+let approvedArmorKit:THREE.Group|undefined;
+let orbitKit:THREE.Group,orbitArmorKit:THREE.Group|undefined,orbitHull:THREE.Group|null=null,orbitOutfitting:BayShipModules|null=null;
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34.12,16/9,.1,600);
 camera.up.set(0,0,1);scene.background=new THREE.Color('#050b18');
 let renderer:THREE.WebGLRenderer|null=null,loading:Promise<void>|null=null,ready=false,error='';
 let loadFailed=false,loadAttempts=0;
+let bayCargo:THREE.Group|null=null,bayCargoError='';
 let softwareLayer:HTMLCanvasElement|null=null;
 // Retain the approved historical plate for provenance; configured software
 // rendering now projects the actual room and hull together, avoiding misalignment.
@@ -55,25 +60,30 @@ function groupFor(owner:THREE.Object3D|null){
   const matrix=parent?parent.matrixWorld.clone().invert().multiply(owner.matrixWorld):owner.matrixWorld;
   matrix.decompose(group.position,group.quaternion,group.scale);target.add(group);return group;
 }
+export function initOrbitModelFromScenes(bayScene:THREE.Group,kitScene:THREE.Group,armorKitScene?:THREE.Group,maps:Map<number,THREE.Texture>=armorMaps){
+  let physical:THREE.Object3D|null=null;
+  bayScene.traverse(o=>{if(sourceName(o).startsWith('SHIP '))physical=o;});
+  if(!physical)return false;
+  orbitHull=(physical as THREE.Group).clone(true);orbitHull.position.set(0,0,0);
+  const retired:THREE.Object3D[]=[];
+  orbitHull.traverse((o:any)=>{
+    const name=sourceName(o);
+    if(o.userData.outline_for||/^(Installed cargo pod|Pod reinforcement band|Drive expansion root )/.test(name)){retired.push(o);return;}
+    if(o.isMesh)o.material=material(o.userData.source_material??'Hull • warm chalk');
+  });
+  retired.forEach(o=>o.removeFromParent());
+  orbitKit=kitScene.clone(true);
+  orbitArmorKit=armorKitScene?armorKitScene.clone(true):undefined;
+  orbitOutfitting=new BayShipModules(orbitHull,orbitKit,maps,orbitArmorKit);
+  return true;
+}
 function loadModel(model:THREE.Group){
   model.updateMatrixWorld(true);
   // Retain individual hull meshes for the orbit camera. The bay's merged ink
   // bucket contains reverse-wound silhouette shells meant for its own view.
   // Those shells obscure the hull from orbital angles; ordinary panel seams,
   // pressure-hull geometry and the approved equipment remain intact here.
-  let physical:THREE.Object3D|null=null;
-  model.traverse(o=>{if(sourceName(o).startsWith('SHIP '))physical=o;});
-  if(physical&&!orbitHull){
-    orbitHull=(physical as THREE.Group).clone(true);orbitHull.position.set(0,0,0);
-    const retired:THREE.Object3D[]=[];
-    orbitHull.traverse((o:any)=>{
-      const name=sourceName(o);
-      if(o.userData.outline_for||/^(Installed cargo pod|Pod reinforcement band|Drive expansion root )/.test(name)){retired.push(o);return;}
-      if(o.isMesh)o.material=material(o.userData.source_material??'Hull • warm chalk');
-    });
-    retired.forEach(o=>o.removeFromParent());
-    orbitOutfitting=new BayShipModules(orbitHull,orbitKit,armorMaps);
-  }
+  if(!orbitHull)initOrbitModelFromScenes(model,orbitKit,orbitArmorKit,armorMaps);
   const buckets=new Map<string,{target:THREE.Object3D,material:THREE.Material,geometries:THREE.BufferGeometry[]}>();
   // UUID strings can collide in seeded/disposable sessions. Group by actual
   // object identity so separate windows, doors and ship roots cannot collapse.
@@ -109,7 +119,28 @@ function loadModel(model:THREE.Group){
     geometries.forEach(g=>g.dispose());
   }
   const ship=[...roots.values()].find(g=>g.name.startsWith('SHIP '))!;
-  outfitting=new BayShipModules(ship,approvedKit,armorMaps);
+  outfitting=new BayShipModules(ship,approvedKit,armorMaps,approvedArmorKit);
+  // The new forward arrival view exposes faces that the exterior tracking
+  // camera never saw. Dress those actual surfaces, keeping doors on their roots.
+  const wallMap=textures.get('hangar-painted-atlas.png')??null;
+  const panelMat=new THREE.MeshStandardMaterial({color:'#8c9ea4',map:wallMap,roughness:.75,metalness:.25,side:THREE.DoubleSide});
+  const frameMat=new THREE.MeshStandardMaterial({color:'#283d4c',roughness:.65,metalness:.45});
+  const guideMat=new THREE.MeshBasicMaterial({color:'#68dff2'});
+  const panel=(parent:THREE.Object3D,x:number,y:number,z:number,w:number,h:number)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),panelMat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);parent.add(m);return m;};
+  for(const [name,group] of roots)if(name.startsWith('Split blast door ')){
+    for(const z of [-10,-3,4,11])panel(group,0,1.25,z,24,5.4);
+    for(const x of [-12.4,12.4]){const strip=new THREE.Mesh(new THREE.BoxGeometry(.16,.3,25),guideMat);strip.position.set(x,1.4,0);group.add(strip);}
+  }
+  for(const side of [-1,1]){
+    panel(scene,side*63,77.5,18,65,90);
+    for(const x of [35,61,88]){const buttress=new THREE.Mesh(new THREE.BoxGeometry(2.2,4,91),frameMat);buttress.position.set(side*x,77,18);scene.add(buttress);}
+  }
+  panel(scene,0,77.5,55,65,35);panel(scene,0,77.5,-18,65,26);
+  for(const x of [-28,0,28])panel(scene,x,-68,17,26,30);
+  const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=256;const sign=signCanvas.getContext('2d')!;
+  sign.fillStyle='#071725';sign.fillRect(0,0,1024,256);sign.strokeStyle='#65b4c9';sign.lineWidth=8;sign.strokeRect(8,8,1008,240);sign.fillStyle='#a0ecf2';sign.textAlign='center';sign.font='bold 72px sans-serif';sign.fillText('STARPORT ARTH',512,110);sign.font='32px sans-serif';sign.fillStyle='#eac68c';sign.fillText('BERTH 01  /  FOLLOW GUIDANCE LIGHTS',512,189);
+  const signTex=new THREE.CanvasTexture(signCanvas);signTex.colorSpace=THREE.SRGBColorSpace;
+  const signPlane=new THREE.Mesh(new THREE.PlaneGeometry(29,7.25),new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide}));signPlane.position.set(0,77.8,33);signPlane.up.set(0,0,1);signPlane.lookAt(0,1000,33);scene.add(signPlane);
   // Lighting is derived from the approved Blender fixture manifest.
   scene.add(new THREE.AmbientLight(0x9bb9db,.65));
   for(const fixture of manifest.lights){
@@ -129,6 +160,12 @@ async function loadBay(){
     const gltf=new GLTFLoader();
     approvedKit=(await gltf.loadAsync(new URL('../assets/models/ship-outfitting-kit.glb',import.meta.url).href)).scene;
     orbitKit=approvedKit.clone(true);
+    try{
+      approvedArmorKit=(await gltf.loadAsync(new URL('../assets/models/ship-armor-kit.glb',import.meta.url).href)).scene;
+      orbitArmorKit=approvedArmorKit.clone(true);
+    }catch{
+      approvedArmorKit=undefined;orbitArmorKit=undefined;
+    }
     const armorLoader=new THREE.TextureLoader();
     const urls=[
       new URL('../assets/models/ship-armor-1.png',import.meta.url).href,
@@ -155,6 +192,8 @@ async function loadBay(){
       if(!roots.size)loadModel((await new GLTFLoader().loadAsync(new URL('../assets/models/docking-bay.glb',import.meta.url).href)).scene);
       ready=true;
     }
+    // A decorative prop failure must never block launching or docking.
+    if(!bayCargo){try{bayCargo=await loadBayCargo();scene.add(bayCargo);bayCargoError='';lastTime=-1;lastCpuFrame=-1;}catch(e){bayCargoError=String(e);}}
 }
 /** Preloading is optional until a bay shot begins. A single failed request must
  * not cache a rejected promise forever or escape an eager void preload call.
@@ -178,8 +217,8 @@ export function prepareBay(retryFailed=false){
   return loading;
 }
 export const bayReady=()=>ready;
-export function drawBayDeparture(ctx:CanvasRenderingContext2D,width:number,height:number,progress:number,ship:{engineClass:number,cargoPodsCount:number,armorClass?:number,missileClass?:number,laserClass?:number},quality='High',arrival=false){
-  const basePose=arrival?bayDockPose(progress):bayLaunchPose(progress);void prepareBay();
+export function drawBayDeparture(ctx:CanvasRenderingContext2D,width:number,height:number,progress:number,ship:{engineClass:number,cargoPodsCount:number,armorClass?:number,shieldClass?:number,missileClass?:number,laserClass?:number},quality='High',arrival=false){
+  const basePose=cockpitBayPose(progress,arrival);void prepareBay();
   const pose=ready?basePose:{...basePose,stage:loadFailed?'Hangar graphics unavailable · Enter/Space to skip; retry next docking':'Loading hangar graphics · Please wait or Enter/Space to skip'};
   ctx.fillStyle='#050b18';ctx.fillRect(0,0,width,height);
   if(ready&&roots.size){
@@ -196,7 +235,7 @@ export function drawBayDeparture(ctx:CanvasRenderingContext2D,width:number,heigh
     if(w!==lastWidth||h!==lastHeight){renderer?.setSize(w,h,false);lastWidth=w;lastHeight=h;lastTime=-1;}
     if(pose.seconds!==lastTime){
       for(const [name,group] of roots){
-        if(name.startsWith('SHIP '))group.position.set(0,pose.distance,6);
+        if(name.startsWith('SHIP ')){group.position.set(0,pose.distance,6);group.visible=false;}
         else if(name.startsWith('Retracting clamp ')){
           const [side,y]=name.substring(17).split(' ').map(Number),initial=y===-12?6:11.5;
           group.position.x=side*(initial+(21.5-initial)*pose.clampOpen);
@@ -204,7 +243,7 @@ export function drawBayDeparture(ctx:CanvasRenderingContext2D,width:number,heigh
         else if(name.startsWith('Drive expansion root ')){group.visible=ship.engineClass>0&&pose.mainThrust>0;group.scale.setScalar(Math.max(.001,pose.mainThrust));}
       }
       camera.aspect=width/height;
-      camera.fov=bayCameraFov(camera.aspect);
+      camera.fov=camera.aspect<1?80:64;
       camera.position.set(...pose.camera);camera.lookAt(...pose.target);camera.updateProjectionMatrix();
       if(renderer){renderer.shadowMap.enabled=quality!=='Low';renderer.render(scene,camera);}
       else if(Math.round(pose.seconds*30)!==lastCpuFrame||key!==lastConfig){
@@ -223,8 +262,11 @@ export function drawBayDeparture(ctx:CanvasRenderingContext2D,width:number,heigh
       if(softwareLayer)ctx.drawImage(softwareLayer,0,0,width,height);
     }
   }
+  if((ship.shieldClass??0)>0)drawBayThresholdShieldShimmer(ctx,width,height,ship.shieldClass??0,pose.doorOpen,pose.distance,pose.seconds);
+  drawCockpitWindow(ctx,width,height,arrival,pose.doorOpen,ship.armorClass??0);
+  ctx.canvas.dataset.cinematicSource='cockpit-'+(arrival?'dock':'launch');
   const invalidTransforms=[...roots.values()].filter(o=>![...o.position.toArray(),...o.quaternion.toArray(),...o.scale.toArray()].every(Number.isFinite)).length;
-  ctx.canvas.dataset.bay=JSON.stringify({ready,arrival,mode:renderer?'3d':'cpu-3d-fallback',retainedPlate,cpuFaces,error,loadFailed,loadAttempts,invalidTransforms,seconds:pose.seconds,altitude:pose.worldAltitude,camera:pose.camera,target:pose.target,fov:camera.fov,paintedSpace:scene.background instanceof THREE.Texture,distance:pose.distance,doors:pose.doorOpen,clamps:pose.clampOpen,thrust:pose.mainThrust,cargoPods:outfitting?.diagnostics().cargoPods??0,outfitting:outfitting?.diagnostics(),textures:textures.size,raster:[lastWidth,lastHeight],calls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles});
+  ctx.canvas.dataset.bay=JSON.stringify({ready,arrival,mode:renderer?'3d':'cpu-3d-fallback',retainedPlate,cpuFaces,error,loadFailed,loadAttempts,invalidTransforms,stagingCrates:bayCargo?1:0,bayCargoError,seconds:pose.seconds,altitude:pose.worldAltitude,camera:pose.camera,target:pose.target,fov:camera.fov,paintedSpace:scene.background instanceof THREE.Texture,distance:pose.distance,doors:pose.doorOpen,clamps:pose.clampOpen,thrust:pose.mainThrust,armorClass:ship.armorClass??0,shieldClass:ship.shieldClass??0,cargoPods:outfitting?.diagnostics().cargoPods??0,outfitting:outfitting?.diagnostics(),textures:textures.size,raster:[lastWidth,lastHeight],calls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles});
   return pose;
 }
 

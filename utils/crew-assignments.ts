@@ -52,3 +52,30 @@ export function certifiedCrewAssignments(roster: Pick<CrewMember,'id'|'alive'>[]
   const unique = uniqueCrewAssignments(posts);
   return CREW_ROLES.filter(post => roster.some(member => member.id === unique[post] && member.alive)).length;
 }
+
+const SPECIALIST_ASSIGNMENT_ORDER: readonly CrewPost[] = [
+  'Doctor',
+  'Communications',
+  'Science Officer',
+  'Navigator',
+  'Engineer',
+  'Captain',
+];
+
+/** Fills vacant or deceased bridge posts with the strongest available conscious officers without overwriting living seated officers. */
+export function autoAssignCrewPosts(
+  roster: Pick<CrewMember,'id'|'alive'|'vitality'|'skills'>[],
+  posts: CrewAssignments,
+): CrewAssignments {
+  const next = uniqueCrewAssignments(posts);
+  for (const post of CREW_ROLES) {
+    const id = next[post];
+    if (id && !roster.some(member => member.id === id && member.alive)) next[post] = null;
+  }
+  for (const post of SPECIALIST_ASSIGNMENT_ORDER) {
+    if (next[post]) continue;
+    const rec = recommendedCrewForRole(roster, next, post);
+    if (rec && crewAssignmentAllowed(roster, next, post, rec)) next[post] = rec;
+  }
+  return next;
+}
