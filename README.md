@@ -4,7 +4,7 @@
 
 # Starflight: Junior Crew
 
-**Explore strange worlds. Keep your crew alive. Bring something valuable home.**
+**A single-player space exploration RPG inspired by the 1986 *Starflight*. You survey alien worlds from a configurable ship and try to bring the crew home with something worth selling.**
 
 [![Status: Source-Available Preview](https://img.shields.io/badge/Status-Source--Available_Preview-0284c7)](docs/RELEASE_READINESS.md)
 [![License: Custom](https://img.shields.io/badge/License-Custom-d97706)](LICENSE.md)
@@ -12,20 +12,16 @@
 [![Node.js: 24 (Dev)](https://img.shields.io/badge/Node.js-24_(Dev)-339933?logo=nodedotjs&logoColor=white)](docs/DEVELOPMENT.md)
 [![Deploy game to GitHub Pages](https://github.com/cptjamestiberiouskirk-pixel/starflight-junior-crew-public/actions/workflows/pages.yml/badge.svg)](.github/workflows/pages.yml)
 
-[Screenshot Gallery](#screenshot-gallery) · [What You Can Do](#what-you-can-do) · [Windows Setup](#install-and-run-on-windows) · [First Voyage](#your-first-voyage) · [Controls](#controls-overview) · [Saves & Accessibility](#saves-and-accessibility-options) · [Build from Source](#build-from-source) · [Credits & License](#feedback-credits-and-release-information)
+[Features](#features) | [How a voyage fits together](#how-a-voyage-fits-together) | [Gameplay systems](#gameplay-systems) | [Windows setup](#install-and-run-on-windows) | [First voyage](#your-first-voyage) | [Controls](#controls) | [Saves and security](#saves-and-security) | [Build from source](#build-from-source) | [Documentation](#documentation)
 
 </div>
 
-<p align="center">
-  <img src="docs/screenshots/title.jpg" alt="Starflight Junior Crew title screen" width="880" />
-</p>
+You command an Interstel exploration vessel based at Starport Arth. You recruit officers from five species and give each of them one of six bridge posts. The ship is outfitted from a catalog of engines, cargo pods, shields, armor, lasers and missile launchers. From there the work is flying out through star systems and hyperspace, talking (or fighting) with alien ships, scanning planets from orbit, landing, and driving a terrain vehicle across the surface to mine minerals, record lifeforms and look into ruins. Mineral sales and survey rewards pay for fuel, training and repairs, and the clues you collect lead into a larger mystery.
 
-*Starflight: Junior Crew* is a single-player space exploration RPG inspired by the 1986 *Starflight*. Captain a configurable ship from Starport Arth, recruit a crew, investigate alien signals, survey planets and drive a rover across their surfaces. Mineral sales fund equipment and training; discoveries and conversations lead into a larger mystery threatening the stars.
-
-Painted cartoon scenery, expressive portraits, voiced conversations and workplace comedy give the expedition a lighter personality. Fuel, cargo space, dangerous environments and uncertain intelligence still demand careful decisions. The remake preserves many original rules while adding modern presentation and usability improvements; it is not an exact emulation of the original.
+Painted cartoon scenery, animated crew portraits, recorded voices and a running workplace comedy keep the tone light. Fuel, cargo space, hazardous planets and uncertain sensor readings still decide whether a voyage pays off. The remake keeps many of the original game's rules and adds modern presentation and usability work; it does not try to be an exact emulation.
 
 > [!NOTE]
-> **Status: source-available preview.** Public source is at [starflight-junior-crew-public](https://github.com/cptjamestiberiouskirk-pixel/starflight-junior-crew-public). Personal play and study are allowed under [LICENSE.md](LICENSE.md); redistribution and commercial reuse require permission. The Windows tester ZIP is supplied privately by the maintainer; no public binary download or hosted game is included. See [release readiness](docs/RELEASE_READINESS.md) for remaining package, device and independent-machine checks.
+> **Status: source-available preview.** Public source is at [starflight-junior-crew-public](https://github.com/cptjamestiberiouskirk-pixel/starflight-junior-crew-public). Personal play and study are allowed under the [Source-Available Personal-Use License](LICENSE.md); redistribution and commercial reuse require written permission from the maintainer. The Windows tester ZIP is supplied privately by the maintainer. There is no public binary download and no hosted game. [Release readiness](docs/RELEASE_READINESS.md) lists the package, device and independent-machine checks that are still open.
 
 <details>
 <summary>Recent tester build notes (October 29 to November 2)</summary>
@@ -84,123 +80,251 @@ includes these updates. See the [button audit](docs/VERIFICATION_2026-10-30-BUTT
 
 ---
 
-## Screenshot Gallery
+## Features
 
-| **Configure Your Expedition** | **Survey a World** |
-| :---: | :---: |
-| ![Example configured ship](docs/screenshots/ship-configuration.jpg) | ![Planetary survey and legend](docs/screenshots/planetary-survey.jpg) |
-| *Outfit engines, cargo pods, shields, armor, lasers, and missile launchers.* | *Planetary maps, mineral contacts, and surface conditions before choosing where to land.* |
-| **Read the Science** | **Explore the Surface** |
-| ![Illustrated sensor readings](docs/screenshots/science-readings.jpg) | ![Rover and landed ship](docs/screenshots/surface-rover.jpg) |
-| *Sensor instruments shaped by planetary materials and your crew's Science skill.* | *Drive the terrain vehicle across alien terrain to mine minerals, record lifeforms, and inspect ruins.* |
+The four screens below use the real captures in [docs/screenshots/](docs/screenshots/README.md), taken from the compiled game in muted, disposable browser profiles with a fictional QA mission. That mission has trained officers and some upgraded equipment, so it does not show the starting loadout. Every number on the screens was read from this repository's manifests, source and test output when the screens were rendered.
 
-*Screenshots show a fictional documentation mission, including trained officers and an example upgraded loadout. They do not represent starting equipment. See the [full screenshot inventory](docs/screenshots/README.md) for additional system-flight and landing-map captures.*
+### 1. Starport Arth: crew, bridge posts and ship outfitting
 
-## What You Can Do
+<div align="center">
+  <img src="docs/screen-1-starport-crew-and-ship.png" alt="Title screen and ship configuration screenshots beside portraits of all five crew species, the six bridge posts with the skill each one shows, and three of the 3,672 approved ship images" width="880">
+  <p><em>Each of the six posts takes a different officer. The ship picture changes with every cargo pod, armor class, laser and missile launcher you fit.</em></p>
+</div>
 
-| Activity | What you can do |
-| --- | --- |
-| **Build a crew** | Recruit five species, assign six distinct bridge posts, train skills, and use the lore-aware name generator ([guide](docs/CREW_NAMES.md)). Recruits have animated portraits. |
-| **Outfit your ship** | Fit engines, cargo pods, shields, armor, lasers, and missile launchers. Installed equipment changes both 2D and 3D ship appearance across 3,672 hull configurations. |
-| **Explore and investigate** | Fly through star systems and hyperspace, meet alien vessels, negotiate, fight when necessary, and follow clues in the searchable ship's log. |
-| **Survey before landing** | Scan and analyze planetary conditions from orbit. Science skill and sensor condition affect the detail and accuracy of survey maps. |
-| **Work on the surface** | Mine mineral deposits with the laser, record moving lifeforms, investigate ruins, and recover artifacts. |
-| **Return and improve** | Sell cargo, buy Endurium fuel, repair damage, collect survey rewards, and outfit for the next voyage. |
+- **Personnel:** Humans, Velox, Thrynn, Elowan and Androids have different starting skills, limits and learning rates. Each species has 15 animated portrait atlases (75 in all, plus the 5 original portraits), and each atlas holds ready, blink, alert and injured frames. The name generator draws on *Starflight 1*, *Starflight 2* and other lore categories ([name and portrait guide](docs/CREW_NAMES.md)). Training costs 300 M.U. per category per session, and Androids cannot be trained.
+- **Six bridge posts:** Captain, Science Officer, Navigator, Engineer, Communications and Doctor each need a different living officer. Assignment dropdowns show every officer's relevant skill and mark a `(Recommended)` officer for one post at a time. **Auto-Assign Recommended** fills vacant posts specialist-first without unseating anyone ([choosing bridge officers](docs/CREW_ASSIGNMENTS.md)).
+- **3,672 approved ship images:** The 2D ship picture is one of 3,672 pre-rendered masters (17 cargo-pod counts from 0 to 16, times 6 armor classes, 6 laser classes and 6 missile classes). The 3D docking bay fits the same equipment from GLB kits, armor classes 1 to 5 cover 20% to 100% of the armor-eligible hull, and Class 1 to 5 shields draw their own conformal profiles, ripples and collapse effects.
 
-## Install and Run on Windows
+### 2. System flight, alien contact and streamed voice comms
 
-1. Obtain the private **Windows x64 tester ZIP** from the maintainer.
-2. Right-click it and choose **Extract All**; wait for extraction to finish.
+<div align="center">
+  <img src="docs/screen-2-flight-orbits-and-comms.png" alt="System flight screenshot with planets on orbit rings, the compact phone layout with the Expedition clock, the Kepler orbit formula, encounter controls, and how recorded voices load from the voice repository" width="880">
+  <p><em>Planet speeds follow Kepler's third law. Recorded voices stream in only when a line is spoken, and the text stays on screen if they cannot load.</em></p>
+</div>
+
+- **Orbits:** Planets follow circular, coplanar two-body orbits with `omega = 0.05 * (60 / r)^1.5` rad/s (`utils/planet-orbits.ts`). Only the relative periods are physical: a planet at four times the radius takes eight times as long. Older saves get the same rates on load, with no new save fields.
+- **Hyperspace and encounters:** Crossing a system boundary drops the ship into hyperspace, and reaching a star enters its system. The Starmap shows spectral classes, nebulae, known flux lines and approximate alien territories. Alien ships answer from the original 556-line comm table, with posture and subject rules recovered into `src/commRules.json`. In combat you raise shields, arm weapons and move on a tactical grid while range, condition and cooldowns gate each shot.
+- **Voices:** `voice.ts` streams alien, captain and crew recordings from [starflight-dispatch-voices](https://github.com/cptjamestiberiouskirk-pixel/starflight-dispatch-voices): 552 comm lines by ID and 972 crew lines by the FNV-1a hash of their text. Each species gets its own Web Audio filter preset, and weak links add static. When a recording cannot load, the line stays on screen as text.
+- **Expedition clock:** The labeled clock stays in the main HUD, including the compact Science view and live transmissions.
+
+### 3. Orbital survey, science instruments and the surface rover
+
+<div align="center">
+  <img src="docs/screen-3-survey-science-and-rover.png" alt="Four screenshots from orbit to surface: the analyzed survey map with its contact legend, illustrated composition readings, the landing map with target coordinates, and the terrain vehicle beside the landed ship" width="880">
+  <p><em>One fictional planet from first scan to touchdown. The Science officer's skill and the sensors' condition decide how much the map can show.</em></p>
+</div>
+
+- **Scan, then analyze:** **Scan planet** takes the measurement and **Analyze reading** interprets it. Science skill sets certainty, coverage and precision, and poor or inoperative sensors can stop a scan. The tabs split into a survey map, readings (mass, biological and mineral density, constituents), analysis (surface, gravity, atmosphere, temperature, weather) and ship status.
+- **Map legend and uncertainty:** The legend separates minerals, life signs, ancient ruins, installations and discovered artifacts. A dashed halo is an approximate search area, unmarked ground is unexplored rather than safe, and wildlife can move after it was seen.
+- **Landing:** Pick coordinates on the flat projection with the mouse or 5 degree steps, read the descent fuel burn, then press **INITIATE DESCENT BURN**.
+- **Rover work:** Mine deposits with the laser from within 6 km, record moving lifeforms with tracking assist, look into ruins and installations, and recover artifacts. The rover hold carries 50 m³; a full hold means it is time to offload, not that the deposit is empty.
+
+### 4. Save safety, the Windows tester and build checks
+
+<div align="center">
+  <img src="docs/screen-4-saves-tester-and-security.png" alt="Save slot and backup limits, the loopback-only Windows tester, and real output from npm run check:security and npm run check:build" width="880">
+  <p><em>Imports are size-budgeted and validated before they can replace a slot. The build check hashes every approved ship image and crew portrait.</em></p>
+</div>
+
+- **Saves:** Five slots (A to E) plus portable `.sfsave` backups. Decoded save JSON is capped at 4 MiB, and invalid or oversized files are rejected before they touch a slot.
+- **Windows tester:** A private Windows x64 ZIP bundles the game, an unmodified Node runtime and a native tray launcher, then serves the game on `http://127.0.0.1:4188/starflight-junior-crew/`.
+- **Build guards:** `npm run check:security` keeps the `picomatch` guard and the per-file source-size limit in place, and `npm run check:build` compares SHA-256 hashes for 3,672 ship masters and 75 crew atlases between source and build.
+
+## How a voyage fits together
+
+```mermaid
+flowchart TD
+    Arth["Starport Arth: Personnel, Crew Assignment, Trade Depot, Operations"]
+    Crew["Six bridge posts, one living officer each (Captain, Science, Navigator, Engineer, Communications, Doctor)"]
+    Ship["Ship Configuration: engines, cargo pods, shields, armor, lasers, missiles (3,672 approved ship images)"]
+    Bay{"Docking Bay checklist: name, engine, fuel, 6/6 posts, evaluations acknowledged"}
+    Flight["System flight on Kepler orbits and hyperspace travel"]
+    Contact["Alien contact: comm table, tactical combat, streamed voices"]
+    Voices[("starflight-dispatch-voices: aliens/ID.mp3 and crew/HASH.mp3")]
+    Orbit["Orbit: Scan planet, Analyze reading, survey map"]
+    Land["Landing map: pick coordinates, descent burn"]
+    Rover["Terrain vehicle: mine, record lifeforms, ruins and artifacts"]
+    Home["Return to Arth: sell cargo, refuel, train, repair, collect survey rewards"]
+    Save[("Slots A to E and .sfsave backups, 4 MiB cap, validated before replace")]
+    Guards["Developer checks: typecheck, check:security, npm test, check:build SHA-256"]
+
+    Arth --> Crew --> Ship --> Bay
+    Bay -->|"refused: fix the named station"| Arth
+    Bay -->|"cleared"| Flight
+    Flight --> Contact
+    Contact -.->|"fetch on demand, text if offline"| Voices
+    Flight --> Orbit --> Land --> Rover
+    Rover -->|"board, ascend, leave orbit"| Flight
+    Flight --> Home --> Arth
+    Home -.->|"Pause, Mission, Save"| Save
+    Save -.->|"load or import"| Arth
+    Guards -.->|"before every build"| Arth
+```
+
+**At Starport Arth.** A new mission starts with 12,000 M.U., Class 1 engines and 20 m³ of Endurium, but no crew and no ship name. You recruit and train in **Personnel**, staff the six posts in **Crew Assignment**, and name and outfit the ship in **Ship Configuration**. The **Docking Bay** refuses launch until the ship has a name, an installed engine, fuel, six different living officers on post and no unacknowledged evaluation, and it tells you which station to visit.
+
+**In space.** Flight uses directional thrust from **Navigation, Maneuver**. Installed engine class, condition, fuel and ship mass all affect it. Planets move on Kepler-rate orbits, so their positions change while you travel. Alien contacts talk through the comm table; their lines and your captain's replies play from the voice repository when a recording exists and stay as text when it does not.
+
+**At a planet.** You orbit, scan, analyze and choose a landing site. On the surface the rover mines, records life and investigates, then boards the ship to transfer its hold. Back at Arth you sell cargo, buy fuel, train officers, repair and read new Operations notices before the next trip.
+
+**Underneath.** Saves go to five browser-storage slots that belong to the exact browser profile, address and port. Every load and import passes size and structure limits before it can replace anything. On the development side, the security, test and build checks run against this checkout and verify approved art by SHA-256.
+
+## Gameplay systems
+
+| System | What you do | Details |
+| --- | --- | --- |
+| **Crew** | Recruit, name, train and assign officers | Five species with different skills and limits; 75 animated portrait atlases; training at 300 M.U. per category per session; Androids cannot train ([guide](docs/CREW_NAMES.md)) |
+| **Bridge posts** | Staff Captain, Science Officer, Navigator, Engineer, Communications and Doctor | One living officer per post; reassign from **Pause, Crew Assignments**; after a casualty only an unassigned living officer can take the empty post ([rules](docs/CREW_ASSIGNMENTS.md)) |
+| **Ship** | Buy, sell, repair and name equipment | Engines, cargo pods (50 m³ each on a 50 m³ base hold), shields, armor, lasers and missile launchers; next-class previews show capacity, damage, mass and price |
+| **Navigation** | Fly systems and hyperspace, read the Starmap | Kepler-rate orbits, Navigation focus with edge pointers, a red route when fuel will not cover it, zoom with `+` and `-` |
+| **Encounters** | Hail, negotiate, threaten, flee or fight | Original comm table and posture rules; repeated hails and ignored questions have consequences; **Communications, Distress** offers an expensive tow when eligible |
+| **Science** | Scan and analyze from orbit | Skill and sensor condition shape accuracy; illustrated composition readings; "Not certain" is a real result |
+| **Surface** | Land, drive, mine, record and investigate | 50 m³ rover hold; mining within 6 km; tracking assist for moving lifeforms; ruins, installations and artifacts |
+| **Economy** | Sell, refuel, repair and collect rewards | Minerals normally resell below purchase price; Endurium follows its market value; new lifeform data earns survey rewards on return |
+| **Story** | Follow Operations bulletins and alien clues | Searchable, filterable ship's log; **Command, Log Planet** records telemetry or recommends a world for colonization |
+
+## Install and run on Windows
+
+1. Get the private **Windows x64 tester ZIP** from the maintainer.
+2. Right-click it, choose **Extract All** and wait for extraction to finish.
 3. Open the extracted **Starflight Junior Crew** folder.
 4. Double-click **Launch Starflight Junior Crew.exe**.
-5. Choose **START NEW MISSION**, or import an existing `.sfsave` backup.
+5. Choose **START NEW MISSION**, **CONTINUE MISSION** or **IMPORT SAVE** for an existing `.sfsave` backup.
 
-| Detail | Windows Tester Specification |
+| Detail | Windows tester |
 | --- | --- |
-| **Target System** | Windows 10/11 on 64-bit Intel/AMD PCs with Microsoft Edge or Google Chrome |
-| **Prerequisites** | None: players need no Python, Node.js, Git, administrator access, or terminal commands (keep `game` and `runtime` beside the launcher) |
-| **Disk Space** | Allow about **4 GB free** to retain the ZIP and extracted files (detailed CPU/GPU/RAM minimums have not been certified) |
-| **Local Address** | `http://127.0.0.1:4188/starflight-junior-crew/` (loopback on your own PC; use the Windows notification tray icon to reopen or exit the server) |
-| **Launcher Signing** | Unsigned local executable (may trigger an unfamiliar-app notice; it does not change Windows security, browser, or firewall settings) |
-| **Assets & Audio** | Artwork, fonts, music, and sound effects are local. Recorded voices need internet; conversations remain readable as text when offline. Click inside the game once to allow browser audio. |
+| **Target system** | Windows 10/11 on 64-bit Intel/AMD PCs with Microsoft Edge or Google Chrome |
+| **Prerequisites** | None. Players need no Python, Node.js, Git, administrator access or terminal commands. Keep the `game` and `runtime` folders beside the launcher. |
+| **Disk space** | About **4 GB free** to keep the ZIP and the extracted files. CPU, GPU and RAM minimums have not been certified. |
+| **Local address** | `http://127.0.0.1:4188/starflight-junior-crew/`, served on IPv4 loopback on your own PC only |
+| **Stopping** | The tray icon in the Windows notification area reopens the game, or right-click it and choose **Exit tester server**. Closing the browser tab alone does not stop the server. |
+| **Launcher signing** | The locally built launcher is unsigned and may trigger an unfamiliar-app notice. It does not change Windows security, browser or firewall settings. |
+| **Assets and audio** | Artwork, fonts, music and sound effects are local. Recorded voices need internet; conversations stay readable as text offline. Click inside the game once to allow browser audio. |
 
-**Full guide:** [Windows installation, updating and troubleshooting](WINDOWS_TESTING.md)
+Do not run the EXE from inside the ZIP or open the game's `index.html` directly. Before updating, save, export a backup, close the old tab and exit the old tray server, then extract the new ZIP into a separate folder. **Full guide:** [Windows installation, updating and troubleshooting](WINDOWS_TESTING.md).
 
-## Your First Voyage
+## Your first voyage
 
-1. Start a mission and read the commissioning briefing.
-2. Recruit at least six living officers in **Personnel**; assign a different officer to each post in **Crew Assignment**. An officer can hold only one role. Vacate their current role before moving them. **Pause > Crew Assignments** also allows reassignment during a mission. After a casualty, only an unassigned living officer can inherit the lost role; otherwise it remains vacant until reassigned. All six distinct roles must be staffed before launch from Starport.
-3. Name the ship and review equipment in **Ship Configuration**.
-4. Check **Operations**, fuel and the **Docking Bay** departure checklist.
-5. Launch, approach a nearby planet, orbit, scan and analyze before landing.
-6. Deploy the rover, gather a manageable load, board and return home.
-7. Sell minerals, review new information, save and export a backup.
+1. Start a mission and read the commissioning briefing. Check **Operations** for notices; a pending evaluation must be acknowledged before the next departure.
+2. Recruit at least six officers in **Personnel** and train a few skills, leaving money for fuel and repairs.
+3. In **Crew Assignment**, put a different living officer on each post. An officer holds one role at a time, so vacate their current post before moving them. All six posts must be staffed to leave Starport.
+4. Name the ship and review its equipment in **Ship Configuration**. The Class 1 starter engines are enough for a first trip if they are installed and working.
+5. Check fuel in the **Trade Depot** and the departure checklist in the **Docking Bay**, then launch.
+6. Approach a nearby planet until **Orbit** is available, then scan and analyze before landing.
+7. Pick a landing site, deploy the rover, gather a manageable load, board and fly home.
+8. Sell minerals, read the new notices, save and export a backup.
 
-Older missions remain loadable. If a save contains duplicate duties, loading pauses for crew review: the officer retains their first role and repeated duties appear vacant. The checkpoint stays unchanged until **Confirm crew assignments and save**; you can also cancel the review without saving. In-flight vacancies are allowed, so a short-handed mission can continue home to recruit. No mission, equipment, position, or progress reset is required.
+Older missions still load. If a save has duplicate duties, loading pauses for a crew review: each officer keeps their first role and the repeated duties show as vacant. The stored checkpoint stays unchanged until you choose **Confirm crew assignments and save**, and you can cancel the review without saving. A short-handed mission can continue home to recruit, and no mission, equipment, position or progress reset is needed.
 
-The first goal is a safe, profitable round trip. You do not need every upgrade or the solution to the campaign before leaving the station.
+The first goal is a safe, profitable round trip. You do not need every upgrade, or the answer to the campaign, before leaving the station.
 
-**Read next:** [Spoiler-free Player Guide](PLAYER_GUIDE.md) · [Choosing Bridge Officers](docs/CREW_ASSIGNMENTS.md) · [Complete Controls](docs/CONTROLS.md) · [FAQ](docs/FAQ.md)
+**Read next:** [Spoiler-free Player Guide](PLAYER_GUIDE.md) | [Choosing bridge officers](docs/CREW_ASSIGNMENTS.md) | [Complete controls](docs/CONTROLS.md) | [FAQ](docs/FAQ.md)
 
-## Controls Overview
+## Controls
 
-Controls adapt to the active station or flight view. Click back into the game after typing in a text field; visible buttons and disabled-state explanations take precedence over keyboard shortcuts.
+Controls depend on the active station or view. Click back into the game after typing in a text field. Visible buttons and their disabled-state explanations take precedence over keyboard shortcuts.
 
 | Context | Input | Action |
 | --- | --- | --- |
-| **Normal play** | `P` / `Escape` | Toggle pause (focused dialogs handle `Escape` first) |
-| **Starport concourse** | `WASD` / Arrows, Click, `Enter` / `Space` | Walk, move toward a door, or enter a nearby station |
-| **System & hyperspace flight** | `Navigation → Maneuver` (`WASD` / Arrows), `+` / `-` | Directional thrust and main viewport zoom (small screens provide a steering pad) |
-| **Orbit & landing** | `Science` (`Scan planet` / `Analyze`), Landing Map | Measure world conditions, select coordinates, and `INITIATE DESCENT BURN` |
-| **Surface rover** | `WASD` / Arrows, `M`, `V`, `Q`, `L`, `C`, `G` | Drive, toggle map (`M`), drive mode (`V`), scan (`Q`), look (`L`), collect cargo (`C`), or mine (`G`) |
-| **Surface combat & return** | `R`, `F` / `Space`, `B` / `Enter` | Toggle weapon choices (`R`), fire weapon (`F` / `Space`), or board starship in range (`B` / `Enter`) |
-| **Alien encounters** | `Tab` / `T`, `WASD` / Arrows / `1 to 9` (except `5`) | Cycle target and maneuver tactically (`1`/`3`/`7`/`9` move diagonally) |
-| **Cinematics** | `Enter` / `Space` | Skip supported docking/launch sequence |
+| **Normal play** | `P` / `Escape` | Toggle pause (a focused dialog handles `Escape` first) |
+| **Starport concourse** | `WASD` / arrows, click, `Enter` / `Space` | Walk, walk toward a door, or enter a nearby station |
+| **System and hyperspace flight** | **Navigation, Maneuver** then `WASD` / arrows; `+` / `-` | Directional thrust and main view zoom (small screens show a steering pad) |
+| **Near a planet or Arth** | `Space` | Enter orbit, or dock at Starport Arth, within approach range |
+| **Orbit and landing** | **Science** (**Scan planet**, **Analyze reading**), landing map | Measure the world, pick coordinates and **INITIATE DESCENT BURN** |
+| **Surface rover** | `WASD` / arrows, `M`, `V`, `Q`, `L`, `C`, `G` | Drive, map (`M`), drive mode (`V`), scan (`Q`), look (`L`), collect cargo (`C`), mine (`G`) |
+| **Surface combat and return** | `R`, `F` / `Space`, `B` / `Enter` | Weapon choices (`R`), fire (`F` / `Space`), board the ship in range (`B` / `Enter`) |
+| **Alien encounters** | `Tab` / `T`; `WASD` / arrows / digits `1` to `9` except `5` | Cycle target and move on the tactical grid (`1`, `3`, `7`, `9` are diagonals) |
+| **Cinematics** | `Enter` / `Space` | Skip a supported docking or launch sequence |
 
-See the [complete controls reference](docs/CONTROLS.md) for mining console flow, waypoint clicking, hold inventory, optional crew guidance, Navigation focus pointers, and the HUD **Expedition clock**.
+The [complete controls reference](docs/CONTROLS.md) covers the mining console, waypoint clicks, hold inventory, optional crew guidance, Navigation focus pointers and the HUD **Expedition clock**.
 
-## Saves and Accessibility Options
+## Saves and security
 
-| Feature | Behavior & Notes |
+| Area | Behavior |
 | --- | --- |
-| **Mission Slots** | Five slots (**A to E**). Save via **Pause → Mission**; supported existing saves remain compatible across updates. |
-| **Portable Backups** | Use **Export Save / Import Save** for `.sfsave` files (decoded save JSON is capped at 4 MiB; invalid/oversized files are rejected without overwriting a slot). |
-| **Storage Origin** | Saves belong to the browser profile and exact origin/port (`5173` dev, `4173` preview, and `4188` tester keep separate storage). Export a backup before updating, changing port/browser, or clearing site data. |
-| **Visual & Audio Settings** | Adjust graphics quality, CRT overlay, screen shake, exploration music, sound effects, recorded voices, and crew banter. |
-| **Input & Accessibility** | Full mouse and keyboard controls, plus contextual touch controls on smaller viewports. Physical touch-device certification and screen-reader coverage remain limited. |
+| **Mission slots** | Five slots (**A to E**), saved from **Pause, Mission**. Each slot is validated on its own, and supported older saves stay compatible across updates. |
+| **Portable backups** | **Export Save** and **Import Save** use `.sfsave` files holding `SFSAVE1_` plus base64 save JSON. |
+| **Size and shape limits** | Decoded save JSON is capped at 4 MiB, checked before decoding. Saves are also limited to 250,000 nodes, nesting depth 32, 65,536-character strings and 20,000 items per collection (`utils/save-validation.ts`). |
+| **Failed imports** | Invalid or oversized files are rejected without overwriting a slot. Keep the old backup if a restore fails. |
+| **Storage origin** | Saves belong to the browser profile and the exact origin and port: `5173` (dev), `4173` (preview) and `4188` (tester) keep separate storage. Export a backup before updating, changing port or browser, or clearing site data. |
+| **Storage failure** | If the browser cannot keep a checkpoint, the game marks it session-only and keeps an export warning visible until a save succeeds. |
+| **Tester server** | Binds only to `127.0.0.1` with strict Host checking and read-only routes. It caps sockets, active responses, request rate and idle sockets, and answers overload with 429 or 503 plus `Retry-After`. It is not meant for network hosting. |
+| **Dependencies** | `postinstall` runs `scripts/guard-picomatch.mjs`, which checks the exact parser SHA-256 and fails closed on unknown versions. Snyk has since revoked the advisory it was written for; the guard stays as defense in depth ([details](docs/SECURITY_MITIGATIONS.md)). |
+| **Source size** | `check:security` fails before any source module reaches 900,000 bytes, so code scanners never skip an oversized file. |
+| **Settings** | Graphics quality, CRT overlay, screen shake, exploration music, sound effects, recorded voices, voice effects and crew banter. |
+| **Input and accessibility** | Full mouse and keyboard controls, plus touch controls on smaller viewports. Physical touch-device certification and screen-reader coverage are still limited. |
 
-## Build from Source
+## Build from source
 
-Source setup is optional for players using the private Windows ZIP. Developers with **Node.js 22.12+** (**Node.js 24 LTS** recommended, `engines.node >= 22.12.0`) and Git can clone and run locally:
+Source setup is optional for players using the private Windows ZIP. Developers need **Node.js 22.12+** (**Node.js 24 LTS** recommended; `engines.node >= 22.12.0`) and Git:
 
 ```sh
+git clone https://github.com/cptjamestiberiouskirk-pixel/starflight-junior-crew-public.git
+cd starflight-junior-crew-public
 npm ci
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173/** in Edge or Chrome. Do not disable npm lifecycle scripts during `npm ci`, as `postinstall` verifies and applies the local `picomatch` security guard.
+Open **http://127.0.0.1:5173/** in Edge or Chrome. Leave npm lifecycle scripts enabled during `npm ci`: `postinstall` checks and applies the local `picomatch` guard. If scripts were disabled, run `node scripts/guard-picomatch.mjs` before any build tool.
 
 | Script | Purpose |
 | --- | --- |
-| `npm run dev` | Start local Vite dev server on `http://127.0.0.1:5173/` |
-| `npm run typecheck` | Run TypeScript static verification (`tsc --noEmit`) |
-| `npm run check:security` | Run `picomatch` guard, source-size ceiling (<900 KB), and local server/port regression tests |
-| `npm test` | Run full unit, simulation, save-safety, and mock-audio test suites (`scripts/test.mjs`) |
-| `npm run build` | Build production static bundle into `dist/` |
-| `npm run check:build` | Verify bundle relative URLs, SHA-256 asset integrity, 3,672 ship masters, 50 crew atlases, and licenses |
-| `npm run preview` | Preview `dist/` locally on `http://127.0.0.1:4173/` |
-| `npm run build:optimized` | Build optional lossless WebP ship cache (requires Python 3 + Pillow) and run production build |
-| `npm run check:ship-runtime` | Verify ship configuration runtime manifest and cache checksums |
+| `npm run dev` | Vite dev server on `http://127.0.0.1:5173/` |
+| `npm run typecheck` | TypeScript check (`tsc --noEmit`) |
+| `npm run check:security` | `picomatch` guard and its 68 assertions, the 900,000-byte source-size limit, tester server limits and audit-server port checks |
+| `npm test` | Unit, simulation, save-safety and mock-audio suites (`scripts/test.mjs`); 49 suites and 65,572 assertions in this checkout |
+| `npm run build` | Production static bundle in `dist/` |
+| `npm run check:build` | Relative URLs, SHA-256 of source images, 3,672 ship masters, 75 crew atlases, models, audio and bundled licenses |
+| `npm run preview` | Preview `dist/` on `http://127.0.0.1:4173/` |
+| `npm run build:optimized` | Optional lossless WebP ship cache (Python 3 with Pillow), then a production build |
+| `npm run check:ship-runtime` | Ship runtime manifest and cache checksums |
 
-See [development instructions](docs/DEVELOPMENT.md) and [local security mitigations](docs/SECURITY_MITIGATIONS.md) for validation scope, optimized ship caching, embedded Playground host rules, Windows packaging, and manual-only Pages workflow details.
+<details>
+<summary><strong>Source layout</strong></summary>
 
-## Feedback, Credits, and Release Information
+| Path | Role |
+| --- | --- |
+| `App.tsx` | State hooks, simulation and save ownership |
+| `GameInterface.tsx` | Typed render markup, kept separate so each file stays under scanner size limits |
+| `galaxy.ts`, `src/galaxyData.ts` | Authored galaxy and worlds |
+| `surface.ts` | Surface content and generation |
+| `alien.ts`, `src/commData.ts`, `banter.ts` | Encounters, the comm table and crew banter |
+| `voice.ts` | Voice streaming, FNV-1a hashing, comm queue and caches |
+| `components/` | Science, mining, training, diagnostics and shared UI |
+| `utils/` | Rules, saves, flight, orbits, rendering, maps, audio and other helpers |
+| `assets/` | Approved images, models, the ship library, crew atlases, music and effects |
+| `tools/windows-tester/` | Launcher, server, packager and browser regressions |
+| `tools/security/` | Dependency guard and source-size tests |
+| `docs/` | Player help, development notes, verification records and screenshots |
 
-Use the public repository's Issues page for nonsensitive bug reports with your build ID, Windows/browser version, reproduction steps and a relevant screenshot. Send private details to the maintainer through an agreed private channel. Share a backup only deliberately: the game does not upload bug reports or saves automatically. See the [reporting template](docs/FAQ.md#how-do-i-report-a-problem) and [contributing guidelines](CONTRIBUTING.md).
+</details>
 
-- [Credits and asset provenance](CREDITS.md)
-- [Project licensing status (`Source-Available Personal-Use License`)](LICENSE.md) and [third-party notices](THIRD_PARTY_NOTICES.md)
-- [Build/test status](SOURCE_SYNC.md) and [release-readiness checklist](docs/RELEASE_READINESS.md)
-- [Contributing and issue guidelines](CONTRIBUTING.md)
+Source pushes do not deploy the game. The Pages workflow is manual-only and needs explicit publication approval plus the [release checks](docs/RELEASE_READINESS.md). See [development instructions](docs/DEVELOPMENT.md) for the optimized ship cache, the large-save browser regression, the embedded Playground host rules and Windows packaging.
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [PLAYER_GUIDE.md](PLAYER_GUIDE.md) | Spoiler-free guide to the first expedition and every main system |
+| [WINDOWS_TESTING.md](WINDOWS_TESTING.md) | Installing, updating, saves and troubleshooting for the Windows tester |
+| [docs/CONTROLS.md](docs/CONTROLS.md) | Every control by context |
+| [docs/FAQ.md](docs/FAQ.md) | Downloads, saves, audio, launch refusals, scans, mining and bug reports |
+| [docs/CREW_ASSIGNMENTS.md](docs/CREW_ASSIGNMENTS.md) | The value each post shows and how recommendations are chosen |
+| [docs/CREW_NAMES.md](docs/CREW_NAMES.md) | Name categories, the generator and portrait matching |
+| [docs/GAMEPLAY_POLISH.md](docs/GAMEPLAY_POLISH.md) | Presentation improvements |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Source setup, validation, packaging, voices and diagnostics |
+| [docs/SECURITY_MITIGATIONS.md](docs/SECURITY_MITIGATIONS.md) | The `picomatch` guard, tester server limits and source-size coverage |
+| [docs/RELEASE_READINESS.md](docs/RELEASE_READINESS.md) | What is verified and what is still open before a public release |
+| `docs/VERIFICATION_*.md` | Dated verification records, from the [October 26 review](docs/VERIFICATION_2026-10-26.md) to the [November 11 source check](docs/VERIFICATION_2026-11-11-SOURCE.md) |
+| [docs/screenshots/README.md](docs/screenshots/README.md) | How the screenshots were captured |
+| [SOURCE_SYNC.md](SOURCE_SYNC.md) | Accepted build scope and Windows packaging tools |
+| [CREDITS.md](CREDITS.md), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | Asset provenance and third-party licenses |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Issue reports and contribution terms |
+
+## Feedback, credits and license
+
+Use the public repository's Issues page for bug reports that contain nothing sensitive. Include the build ID, Windows and browser versions, steps to reproduce and a relevant screenshot. Send private details to the maintainer through an agreed private channel. The game does not upload bug reports or saves, so share a backup only on purpose. See the [reporting template](docs/FAQ.md#how-do-i-report-a-problem) and the [contributing guidelines](CONTRIBUTING.md).
+
+This project uses the **Source-Available Personal-Use License** in [LICENSE.md](LICENSE.md). You may download it, build and run it for personal, noncommercial play, study its source and content, and keep private modifications and backups. Redistributing, republishing, selling or commercially reusing the game or its project-owned code, data, dialogue, art, models, music, sound or recordings requires the maintainer's written permission. It is not an open-source license. Third-party software, fonts and other separately licensed material keep their own licenses ([third-party notices](THIRD_PARTY_NOTICES.md), [credits and provenance](CREDITS.md)).
 
 This is an independent fan project. References to *Starflight*, *Star Trek*, *Star Wars* and *The Expanse* do not imply sponsorship or endorsement. A credit or reference is not a grant of rights to third-party material.
