@@ -82,7 +82,7 @@ includes these updates. See the [button audit](docs/VERIFICATION_2026-10-30-BUTT
 
 ## Features
 
-The four screens below use the real captures in [docs/screenshots/](docs/screenshots/README.md), taken from the compiled game in muted, disposable browser profiles with a fictional QA mission. That mission has trained officers and some upgraded equipment, so it does not show the starting loadout. Every number on the screens was read from this repository's manifests, source and test output when the screens were rendered.
+The screenshots below come from a mid-game test save with trained officers and upgraded equipment, rather than the starting loadout (see [docs/screenshots/](docs/screenshots/README.md)).
 
 ### 1. Starport Arth: crew, bridge posts and ship outfitting
 
@@ -167,7 +167,7 @@ flowchart TD
 
 **At a planet.** You orbit, scan, analyze and choose a landing site. On the surface the rover mines, records life and investigates, then boards the ship to transfer its hold. Back at Arth you sell cargo, buy fuel, train officers, repair and read new Operations notices before the next trip.
 
-**Underneath.** Saves go to five browser-storage slots that belong to the exact browser profile, address and port. Every load and import passes size and structure limits before it can replace anything. On the development side, the security, test and build checks run against this checkout and verify approved art by SHA-256.
+**Underneath.** Saves go to five browser-storage slots that belong to the exact browser profile, address and port. Every load and import passes size and structure limits before it can replace anything. On the development side, the security, test and build scripts verify source limits, runtime behavior and approved art by SHA-256.
 
 ## Gameplay systems
 
@@ -272,7 +272,7 @@ Open **http://127.0.0.1:5173/** in Edge or Chrome. Leave npm lifecycle scripts e
 | `npm run dev` | Vite dev server on `http://127.0.0.1:5173/` |
 | `npm run typecheck` | TypeScript check (`tsc --noEmit`) |
 | `npm run check:security` | `picomatch` guard and its 68 assertions, the 900,000-byte source-size limit, tester server limits and audit-server port checks |
-| `npm test` | Unit, simulation, save-safety and mock-audio suites (`scripts/test.mjs`); 49 suites and 65,572 assertions in this checkout |
+| `npm test` | Unit, simulation, save-safety and mock-audio suites (`scripts/test.mjs`; 49 suites, 65,572 assertions) |
 | `npm run build` | Production static bundle in `dist/` |
 | `npm run check:build` | Relative URLs, SHA-256 of source images, 3,672 ship masters, 75 crew atlases, models, audio and bundled licenses |
 | `npm run preview` | Preview `dist/` on `http://127.0.0.1:4173/` |
