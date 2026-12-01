@@ -16,6 +16,8 @@
 
 </div>
 
+<p align="center"><img src="docs/hero-showcase.webp" alt="Animated preview of Starflight: Junior Crew showing five species crew portraits animating across ready, blink and alert cells beside the Gantry drydock ship refit, Keplerian star-system orbits with a live comm waveform, and orbital survey through surface rover deployment" width="880" /></p>
+
 You command an Interstel exploration vessel based at Starport Arth. You recruit officers from five species and give each of them one of six bridge posts. The ship is outfitted from a catalog of engines, cargo pods, shields, armor, lasers and missile launchers. From there the work is flying out through star systems and hyperspace, talking (or fighting) with alien ships, scanning planets from orbit, landing, and driving a terrain vehicle across the surface to mine minerals, record lifeforms and look into ruins. Mineral sales and survey rewards pay for fuel, training and repairs, and the clues you collect lead into a larger mystery.
 
 Painted cartoon scenery, animated crew portraits, recorded voices and a running workplace comedy keep the tone light. Fuel, cargo space, hazardous planets and uncertain sensor readings still decide whether a voyage pays off. The remake keeps many of the original game's rules and adds modern presentation and usability work; it does not try to be an exact emulation.
