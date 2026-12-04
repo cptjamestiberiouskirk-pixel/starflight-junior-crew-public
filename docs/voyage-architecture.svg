@@ -1,0 +1,335 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 540" width="880" height="540" role="img" aria-labelledby="vaTitle vaDesc">
+  <title id="vaTitle">Starflight: Junior Crew Voyage Loop, Streamed Voices and Save Guards</title>
+  <desc id="vaDesc">Three-tier animated architecture diagram showing Pre-Launch preparation at Starport Arth through the Docking Bay gate, Deep Space Kepler flight branching into Alien Contact with on-demand streamed voices and Orbital Survey through Surface Rover expeditions, and the underlying Save Validation and Build Security guards.</desc>
+  <defs>
+    <linearGradient id="vaBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#080F1D"/>
+      <stop offset="55%" stop-color="#0C172B"/>
+      <stop offset="100%" stop-color="#101E38"/>
+    </linearGradient>
+    <linearGradient id="vaCard" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#13213A"/>
+      <stop offset="100%" stop-color="#0A1222"/>
+    </linearGradient>
+    <linearGradient id="vaReturn" x1="100%" y1="0%" x2="0%" y2="0%">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <pattern id="vaGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#182844" stroke-width="0.7" opacity="0.55"/>
+    </pattern>
+  </defs>
+
+  <style>
+    @keyframes dashFlow {
+      from { stroke-dashoffset: 36; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes dashReverse {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 36; }
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    @keyframes tier1HopA {
+      0%, 6% { transform: translateX(0px); opacity: 0; }
+      9% { opacity: 1; }
+      18% { transform: translateX(18px); opacity: 1; }
+      21%, 100% { transform: translateX(18px); opacity: 0; }
+    }
+    @keyframes tier1HopB {
+      0%, 18% { transform: translateX(0px); opacity: 0; }
+      21% { opacity: 1; }
+      30% { transform: translateX(18px); opacity: 1; }
+      33%, 100% { transform: translateX(18px); opacity: 0; }
+    }
+    @keyframes tier1HopC {
+      0%, 30% { transform: translateX(0px); opacity: 0; }
+      33% { opacity: 1; }
+      42% { transform: translateX(18px); opacity: 1; }
+      45%, 100% { transform: translateX(18px); opacity: 0; }
+    }
+    @keyframes launchSweep {
+      0%, 42% { transform: translate(0px, 0px); opacity: 0; }
+      45% { opacity: 1; }
+      54% { transform: translate(-610px, 0px); opacity: 1; }
+      58% { transform: translate(-610px, 20px); opacity: 1; }
+      61%, 100% { transform: translate(-610px, 20px); opacity: 0; }
+    }
+    @keyframes voicePing {
+      0%, 55% { transform: translateX(0px); opacity: 0; }
+      60% { opacity: 1; }
+      72% { transform: translateX(52px); opacity: 1; }
+      84% { transform: translateX(0px); opacity: 1; }
+      88%, 100% { transform: translateX(0px); opacity: 0; }
+    }
+    @keyframes planetSweep {
+      0%, 58% { transform: translateX(0px); opacity: 0; }
+      62% { opacity: 1; }
+      82% { transform: translateX(462px); opacity: 1; }
+      86%, 100% { transform: translateX(462px); opacity: 0; }
+    }
+    @keyframes returnHome {
+      0%, 82% { transform: translate(0px, 0px); opacity: 0; }
+      85% { opacity: 1; }
+      93% { transform: translate(-769px, 0px); opacity: 1; }
+      98% { transform: translate(-769px, -222px); opacity: 1; }
+      100% { transform: translate(-769px, -222px); opacity: 0; }
+    }
+    @keyframes cardBreath {
+      0%, 100% { stroke-opacity: 0.78; }
+      50% { stroke-opacity: 1; }
+    }
+
+    .flow-line { stroke-dasharray: 6 6; animation: dashFlow 2.2s linear infinite; }
+    .refuse-line { stroke-dasharray: 5 7; animation: dashReverse 2.6s linear infinite; }
+    .live-dot { animation: pulseDot 2.2s ease-in-out infinite; }
+    .hop-a { animation: tier1HopA 9s linear infinite; }
+    .hop-b { animation: tier1HopB 9s linear infinite; }
+    .hop-c { animation: tier1HopC 9s linear infinite; }
+    .pkt-launch { animation: launchSweep 9s ease-in-out infinite; }
+    .pkt-voice { animation: voicePing 9s ease-in-out infinite; }
+    .pkt-planet { animation: planetSweep 9s ease-in-out infinite; }
+    .pkt-home { animation: returnHome 9s ease-in-out infinite; }
+    .card-glow { animation: cardBreath 4.5s ease-in-out infinite; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flow-line, .refuse-line, .live-dot,
+      .hop-a, .hop-b, .hop-c,
+      .pkt-launch, .pkt-voice, .pkt-planet, .pkt-home,
+      .card-glow {
+        animation: none !important;
+      }
+      .hop-a, .hop-b, .hop-c, .pkt-launch, .pkt-voice, .pkt-planet, .pkt-home {
+        opacity: 0 !important;
+      }
+    }
+  </style>
+
+  <!-- Outer Blueprint Frame -->
+  <rect x="2" y="2" width="876" height="536" rx="14" fill="url(#vaBg)" stroke="#24385B" stroke-width="2"/>
+  <rect x="4" y="44" width="872" height="492" rx="12" fill="url(#vaGrid)"/>
+
+  <!-- Top Telemetry Bar -->
+  <rect x="3" y="3" width="874" height="40" rx="13" fill="#070D19"/>
+  <line x1="3" y1="43" x2="877" y2="43" stroke="#1E2F4D" stroke-width="1.5"/>
+  <circle class="live-dot" cx="22" cy="23" r="4.2" fill="#38BDF8"/>
+  <circle cx="36" cy="23" r="4.2" fill="#818CF8"/>
+  <circle cx="50" cy="23" r="4.2" fill="#F59E0B"/>
+  <text x="66" y="27" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.2" font-weight="700" letter-spacing="0.9">STARFLIGHT: JUNIOR CREW // MISSION LOOP, STREAMED VOICES &amp; SAVE GUARDS</text>
+  <rect x="702" y="12" width="160" height="22" rx="11" fill="#0C243E" stroke="#0284C7" stroke-width="1"/>
+  <text x="782" y="26.5" text-anchor="middle" fill="#7DD3FC" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">65,572 ASSERTIONS</text>
+
+  <!-- ==================== TIER 1: PRE-LAUNCH AT STARPORT ARTH ==================== -->
+  <text x="18" y="61" fill="#7DD3FC" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9.5" font-weight="700" letter-spacing="0.8">TIER 1 // PRE-LAUNCH</text>
+
+  <!-- Refused Gate Return Arc (Docking Bay -> Starport Arth) -->
+  <path class="refuse-line" d="M 765 78 L 765 56 Q 765 51 758 51 L 194 51 Q 187 51 187 56 L 187 74" fill="none" stroke="#EF4444" stroke-width="1.6"/>
+  <polygon points="183,72 187,79 191,72" fill="#EF4444"/>
+  <rect x="366" y="43" width="224" height="17" rx="8.5" fill="#2A0E17" stroke="#EF4444" stroke-width="1"/>
+  <text x="478" y="54.8" text-anchor="middle" fill="#FCA5A5" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="9.3" font-weight="700">Refused -&gt; Fix Named Station</text>
+
+  <!-- Card 1.1: Starport Arth -->
+  <g transform="translate(18, 78)">
+    <rect class="card-glow" width="202" height="96" rx="9" fill="url(#vaCard)" stroke="#0284C7" stroke-width="1.5"/>
+    <rect width="202" height="4" rx="2" fill="#38BDF8"/>
+    <rect x="10" y="12" width="52" height="17" rx="4" fill="#0C2A44" stroke="#0369A1" stroke-width="1"/>
+    <text x="36" y="23.5" text-anchor="middle" fill="#7DD3FC" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">ARTH</text>
+    <text x="192" y="23.5" text-anchor="end" fill="#38BDF8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">12,000 M.U.</text>
+    <text x="10" y="45" fill="#F8FAFC" font-family="Segoe UI, -apple-system, sans-serif" font-size="13" font-weight="700">Starport Arth</text>
+    <text x="10" y="64" fill="#CBD5E1" font-family="Segoe UI, -apple-system, sans-serif" font-size="10.6">Personnel &amp; Crew Assignment</text>
+    <text x="10" y="80" fill="#94A3B8" font-family="Segoe UI, -apple-system, sans-serif" font-size="10.6">Trade Depot &amp; Operations</text>
+  </g>
+
+  <!-- Connector 1.1 -> 1.2 -->
+  <line x1="220" y1="126" x2="238" y2="126" stroke="#1E3A5F" stroke-width="2"/>
+  <polygon points="234,122 241,126 234,130" fill="#38BDF8"/>
+  <circle class="hop-a" cx="221" cy="126" r="3.5" fill="#7DD3FC"/>
+
+  <!-- Card 1.2: 6 Unique Bridge Posts -->
+  <g transform="translate(240, 78)">
+    <rect class="card-glow" width="192" height="96" rx="9" fill="url(#vaCard)" stroke="#4F46E5" stroke-width="1.5"/>
+    <rect width="192" height="4" rx="2" fill="#818CF8"/>
+    <rect x="10" y="12" width="52" height="17" rx="4" fill="#1E1B4B" stroke="#4338CA" stroke-width="1"/>
+    <text x="36" y="23.5" text-anchor="middle" fill="#C7D2FE" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">CREW</text>
+    <text x="182" y="23.5" text-anchor="end" fill="#A5B4FC" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">75 Atlases</text>
+    <text x="10" y="45" fill="#F8FAFC" font-family="Segoe UI, -apple-system, sans-serif" font-size="13" font-weight="700">6 Unique Bridge Posts</text>
+    <text x="10" y="64" fill="#CBD5E1" font-family="Segoe UI, -apple-system, sans-serif" font-size="10.6">Captain, Science, Navigator</text>
+    <text x="10" y="80" fill="#94A3B8" font-family="Segoe UI, -apple-system, sans-serif" font-size="10.6">Engineer, Comms, Doctor</text>
+  </g>
+
+  <!-- Connector 1.2 -> 1.3 -->
+  <line x1="432" y1="126" x2="450" y2="126" stroke="#312E81" stroke-width="2"/>
+  <polygon points="446,122 453,126 446,130" fill="#818CF8"/>
+  <circle class="hop-b" cx="433" cy="126" r="3.5" fill="#C7D2FE"/>
+
+  <!-- Card 1.3: Ship Configuration -->
+  <g transform="translate(452, 78)">
+    <rect class="card-glow" width="196" height="96" rx="9" fill="url(#vaCard)" stroke="#D97706" stroke-width="1.5"/>
+    <rect width="196" height="4" rx="2" fill="#F59E0B"/>
+    <rect x="10" y="12" width="56" height="17" rx="4" fill="#3B2106" stroke="#B45309" stroke-width="1"/>
+    <text x="38" y="23.5" text-anchor="middle" fill="#FDE68A" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">GANTRY</text>
+    <text x="186" y="23.5" text-anchor="end" fill="#FBBF24" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">3,672 Masters</text>
+    <text x="10" y="45" fill="#F8FAFC" font-family="Segoe UI, -apple-system, sans-serif" font-size="13" font-weight="700">Ship Configuration</text>
+    <text x="10" y="64" fill="#CBD5E1" font-family="Segoe UI, -apple-system, sans-serif" font-size="10.6">Engines, Cargo Pods, Armor</text>
+    <text x="10" y="80" fill="#94A3B8" font-family="Segoe UI, -apple-system, sans-serif" font-size="10.6">Shields, Lasers &amp; Missiles</text>
+  </g>
+
+  <!-- Connector 1.3 -> 1.4 -->
+  <line x1="648" y1="126" x2="666" y2="126" stroke="#78350F" stroke-width="2"/>
+  <polygon points="662,122 669,126 662,130" fill="#F59E0B"/>
+  <circle class="hop-c" cx="649" cy="126" r="3.5" fill="#FDE68A"/>
+
+  <!-- Card 1.4: Docking Bay Departure Gate -->
+  <g transform="translate(668, 78)">
+    <rect class="card-glow" width="194" height="96" rx="9" fill="url(#vaCard)" stroke="#10B981" stroke-width="1.5"/>
+    <rect width="194" height="4" rx="2" fill="#34D399"/>
+    <rect x="10" y="12" width="48" height="17" rx="4" fill="#063224" stroke="#047857" stroke-width="1"/>
+    <text x="34" y="23.5" text-anchor="middle" fill="#A7F3D0" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">GATE</text>
+    <text x="184" y="23.5" text-anchor="end" fill="#6EE7B7" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">Pre-Flight</text>
+    <text x="10" y="45" fill="#F8FAFC" font-family="Segoe UI, -apple-system, sans-serif" font-size="13" font-weight="700">Docking Bay Gate</text>
+    <text x="10" y="64" fill="#CBD5E1" font-family="Segoe UI, -apple-system, sans-serif" font-size="10.6">Name, Engine, Fuel, 6/6 Crew</text>
+    <text x="10" y="80" fill="#94A3B8" font-family="Segoe UI, -apple-system, sans-serif" font-size="10.6">Evaluations Acknowledged</text>
+  </g>
+
+  <!-- Cleared -> Launch Conduit (Docking Bay Gate -> System Flight) -->
+  <path class="flow-line" d="M 765 174 L 765 192 L 155 192 L 155 210" fill="none" stroke="#10B981" stroke-width="2"/>
+  <polygon points="151,208 155,215 159,208" fill="#34D399"/>
+  <circle class="pkt-launch" cx="765" cy="192" r="4" fill="#34D399"/>
+  <rect x="520" y="183" width="152" height="18" rx="9" fill="#062E22" stroke="#10B981" stroke-width="1"/>
+  <text x="596" y="195" text-anchor="middle" fill="#6EE7B7" font-family="ui-monospace, Consolas, monospace" font-size="9.4" font-weight="700">Cleared -&gt; Launch</text>
+
+  <!-- ==================== TIER 2: DEEP SPACE & PLANETARY EXPEDITION ==================== -->
+
+  <!-- Hub Card: System Flight & Hyperspace -->
+  <g transform="translate(52, 214)">
+    <rect class="card-glow" width="206" height="172" rx="9" fill="url(#vaCard)" stroke="#0EA5E9" stroke-width="1.5"/>
+    <rect width="206" height="4" rx="2" fill="#38BDF8"/>
+    <rect x="10" y="12" width="54" height="17" rx="4" fill="#0C2A44" stroke="#0369A1" stroke-width="1"/>
+    <text x="37" y="23.5" text-anchor="middle" fill="#7DD3FC" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">FLIGHT</text>
+    <text x="196" y="23.5" text-anchor="end" fill="#38BDF8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">Kepler r^-1.5</text>
+    <text x="10" y="45" fill="#F8FAFC" font-family="Segoe UI, -apple-system, sans-serif" font-size="13" font-weight="700">System Flight &amp;</text>
+    <text x="10" y="61" fill="#F8FAFC" font-family="Segoe UI, -apple-system, sans-serif" font-size="13" font-weight="700">Hyperspace</text>
+    <rect x="10" y="72" width="186" height="88" rx="6" fill="#070E1B" stroke="#1B2E4B" stroke-width="1"/>
+    <text x="18" y="89" fill="#7DD3FC" font-family="ui-monospace, Consolas, monospace" font-size="9.8">0.05 * (60 / r)^1.5 rad/s</text>
+    <text x="18" y="106" fill="#CBD5E1" font-family="ui-monospace, Consolas, monospace" font-size="9.8">Starmap: Flux &amp; Territories</text>
+    <text x="18" y="123" fill="#CBD5E1" font-family="ui-monospace, Consolas, monospace" font-size="9.8">Engine Class, Mass &amp; Fuel</text>
+    <text x="18" y="140" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="9.8">HUD Expedition Clock</text>
+  </g>
+
+  <!-- Upper Encounter Lane Connector -->
+  <line x1="258" y1="254" x2="280" y2="254" stroke="#4C1D95" stroke-width="2"/>
+  <polygon points="276,250 283,254 276,258" fill="#A78BFA"/>
+
+  <!-- Card 2A: Alien Contact & Tactical Grid -->
+  <g transform="translate(282, 214)">
+    <rect class="card-glow" width="248" height="80" rx="9" fill="url(#vaCard)" stroke="#8B5CF6" stroke-width="1.5"/>
+    <rect width="248" height="4" rx="2" fill="#A78BFA"/>
+    <text x="10" y="25" fill="#F8FAFC" font-family="Segoe UI, -apple-system, sans-serif" font-size="12.5" font-weight="700">Alien Contact &amp; Tactical Grid</text>
+    <text x="238" y="25" text-anchor="end" fill="#DDD6FE" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">556 Lines</text>
+    <text x="10" y="45" fill="#CBD5E1" font-family="Segoe UI, -apple-system, sans-serif" font-size="10.4">Posture &amp; Subject Rules (commRules.json)</text>
+    <text x="10" y="62" fill="#94A3B8" font-family="Segoe UI, -apple-system, sans-serif" font-size="10.4">Shields, Weapons, Grid &amp; Distress Tow</text>
+  </g>
+
+  <!-- Dashed On-Demand Stream Link to Voice Repo -->
+  <line class="flow-line" x1="530" y1="254" x2="590" y2="254" stroke="#F59E0B" stroke-width="1.8"/>
+  <polygon points="586,250 593,254 586,258" fill="#FBBF24"/>
+  <circle class="pkt-voice" cx="534" cy="254" r="3.8" fill="#FDE047"/>
+  <text x="560" y="245" text-anchor="middle" fill="#FDE68A" font-family="ui-monospace, Consolas, monospace" font-size="8.6" font-weight="700">on-demand</text>
+
+  <!-- Card 2B: starflight-dispatch-voices -->
+  <g transform="translate(592, 214)">
+    <rect class="card-glow" width="270" height="80" rx="9" fill="url(#vaCard)" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="5 3"/>
+    <rect width="270" height="4" rx="2" fill="#FBBF24"/>
+    <text x="10" y="25" fill="#FDE68A" font-family="ui-monospace, Consolas, monospace" font-size="11.5" font-weight="700">starflight-dispatch-voices</text>
+    <text x="10" y="45" fill="#CBD5E1" font-family="ui-monospace, Consolas, monospace" font-size="9.8">552 Comm IDs + 972 FNV-1a (0e272e..)</text>
+    <text x="10" y="62" fill="#94A3B8" font-family="Segoe UI, -apple-system, sans-serif" font-size="10.2">Web Audio Filters | Text Fallback Offline</text>
+  </g>
+
+  <!-- Lower Planetary Expedition Chain -->
+  <line x1="258" y1="346" x2="280" y2="346" stroke="#0E7490" stroke-width="2"/>
+  <polygon points="276,342 283,346 276,350" fill="#22D3EE"/>
+
+  <!-- 2C: Orbital Survey -->
+  <g transform="translate(282, 306)">
+    <rect width="132" height="80" rx="9" fill="url(#vaCard)" stroke="#06B6D4" stroke-width="1.4"/>
+    <rect width="132" height="4" rx="2" fill="#22D3EE"/>
+    <text x="10" y="24" fill="#F8FAFC" font-family="Segoe UI, -apple-system, sans-serif" font-size="12" font-weight="700">Orbital Survey</text>
+    <text x="10" y="44" fill="#67E8F9" font-family="ui-monospace, Consolas, monospace" font-size="9.6">Scan -&gt; Analyze</text>
+    <text x="10" y="61" fill="#94A3B8" font-family="Segoe UI, -apple-system, sans-serif" font-size="10">Skill &amp; Sensors</text>
+  </g>
+  <line x1="414" y1="346" x2="426" y2="346" stroke="#0E7490" stroke-width="1.8"/>
+  <polygon points="423,342.5 429,346 423,349.5" fill="#22D3EE"/>
+
+  <!-- 2D: Landing & Descent -->
+  <g transform="translate(428, 306)">
+    <rect width="132" height="80" rx="9" fill="url(#vaCard)" stroke="#D97706" stroke-width="1.4"/>
+    <rect width="132" height="4" rx="2" fill="#FBBF24"/>
+    <text x="10" y="24" fill="#F8FAFC" font-family="Segoe UI, -apple-system, sans-serif" font-size="12" font-weight="700">Landing Map</text>
+    <text x="10" y="44" fill="#FDE68A" font-family="ui-monospace, Consolas, monospace" font-size="9.6">5 deg Coords</text>
+    <text x="10" y="61" fill="#94A3B8" font-family="Segoe UI, -apple-system, sans-serif" font-size="10">Descent Fuel Burn</text>
+  </g>
+  <line x1="560" y1="346" x2="572" y2="346" stroke="#92400E" stroke-width="1.8"/>
+  <polygon points="569,342.5 575,346 569,349.5" fill="#FBBF24"/>
+
+  <!-- 2E: Surface Rover -->
+  <g transform="translate(574, 306)">
+    <rect width="144" height="80" rx="9" fill="url(#vaCard)" stroke="#10B981" stroke-width="1.4"/>
+    <rect width="144" height="4" rx="2" fill="#34D399"/>
+    <text x="10" y="24" fill="#F8FAFC" font-family="Segoe UI, -apple-system, sans-serif" font-size="12" font-weight="700">Surface Rover</text>
+    <text x="10" y="44" fill="#6EE7B7" font-family="ui-monospace, Consolas, monospace" font-size="9.6">Mine 6km | 50m3</text>
+    <text x="10" y="61" fill="#94A3B8" font-family="Segoe UI, -apple-system, sans-serif" font-size="10">Life, Ruins &amp; Art.</text>
+  </g>
+  <line x1="718" y1="346" x2="730" y2="346" stroke="#065F46" stroke-width="1.8"/>
+  <polygon points="727,342.5 733,346 727,349.5" fill="#34D399"/>
+
+  <!-- 2F: Ascend & Return -->
+  <g transform="translate(732, 306)">
+    <rect width="130" height="80" rx="9" fill="url(#vaCard)" stroke="#0D9488" stroke-width="1.4"/>
+    <rect width="130" height="4" rx="2" fill="#2DD4BF"/>
+    <text x="10" y="24" fill="#F8FAFC" font-family="Segoe UI, -apple-system, sans-serif" font-size="12" font-weight="700">Ascend &amp; Dock</text>
+    <text x="10" y="44" fill="#99F6E4" font-family="ui-monospace, Consolas, monospace" font-size="9.6">Sell Cargo &amp; Fuel</text>
+    <text x="10" y="61" fill="#94A3B8" font-family="Segoe UI, -apple-system, sans-serif" font-size="10">Survey Rewards</text>
+  </g>
+
+  <!-- Sweeping Expedition Signal Packet across 2C -> 2F -->
+  <circle class="pkt-planet" cx="282" cy="346" r="3.8" fill="#22D3EE"/>
+
+  <!-- Return-to-Arth Closed Loop Bus -->
+  <path class="flow-line" d="M 797 386 L 797 402 L 28 402 L 28 178" fill="none" stroke="url(#vaReturn)" stroke-width="2"/>
+  <polygon points="24,181 28,174 32,181" fill="#38BDF8"/>
+  <circle class="pkt-home" cx="797" cy="402" r="4.2" fill="#2DD4BF"/>
+  <rect x="294" y="393" width="292" height="18" rx="9" fill="#091528" stroke="#1E3A5F" stroke-width="1.1"/>
+  <text x="440" y="405" text-anchor="middle" fill="#BAE6FD" font-family="ui-monospace, Consolas, monospace" font-size="9.3" font-weight="700">Return to Starport Arth -&gt; Sell, Train &amp; Repair</text>
+
+  <!-- ==================== TIER 3: PERSISTENCE & BUILD INTEGRITY ==================== -->
+  <line x1="224" y1="402" x2="224" y2="424" stroke="#0284C7" stroke-width="1.4" stroke-dasharray="3 3"/>
+  <line x1="656" y1="402" x2="656" y2="424" stroke="#059669" stroke-width="1.4" stroke-dasharray="3 3"/>
+
+  <!-- Card 3.1: Mission Slots & .sfsave Backups -->
+  <g transform="translate(18, 424)">
+    <rect class="card-glow" width="412" height="98" rx="9" fill="url(#vaCard)" stroke="#0284C7" stroke-width="1.5"/>
+    <rect width="412" height="4" rx="2" fill="#38BDF8"/>
+    <rect x="12" y="12" width="84" height="17" rx="4" fill="#0C2A44" stroke="#0369A1" stroke-width="1"/>
+    <text x="54" y="23.5" text-anchor="middle" fill="#7DD3FC" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">PERSISTENCE</text>
+    <text x="400" y="23.5" text-anchor="end" fill="#38BDF8" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">utils/save-validation.ts</text>
+    <text x="12" y="45" fill="#F8FAFC" font-family="Segoe UI, -apple-system, sans-serif" font-size="13" font-weight="700">Mission Slots A..E &amp; .sfsave Backups</text>
+    <text x="12" y="65" fill="#CBD5E1" font-family="ui-monospace, Consolas, monospace" font-size="10">SFSAVE1_ Base64 | 4 MiB Cap Checked Before Decode</text>
+    <text x="12" y="82" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="10">250k Nodes, Depth 32 | Validated Before Slot Replace</text>
+  </g>
+
+  <!-- Card 3.2: Build & Security Guards -->
+  <g transform="translate(450, 424)">
+    <rect class="card-glow" width="412" height="98" rx="9" fill="url(#vaCard)" stroke="#059669" stroke-width="1.5"/>
+    <rect width="412" height="4" rx="2" fill="#34D399"/>
+    <rect x="12" y="12" width="92" height="17" rx="4" fill="#063224" stroke="#047857" stroke-width="1"/>
+    <text x="58" y="23.5" text-anchor="middle" fill="#A7F3D0" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">BUILD GUARDS</text>
+    <text x="400" y="23.5" text-anchor="end" fill="#6EE7B7" font-family="ui-monospace, Consolas, monospace" font-size="9.2" font-weight="700">Loopback 127.0.0.1:4188</text>
+    <text x="12" y="45" fill="#F8FAFC" font-family="Segoe UI, -apple-system, sans-serif" font-size="13" font-weight="700">Security, Test &amp; SHA-256 Art Verification</text>
+    <text x="12" y="65" fill="#CBD5E1" font-family="ui-monospace, Consolas, monospace" font-size="10">typecheck | check:security (&lt;900 KB, 68 picomatch)</text>
+    <text x="12" y="82" fill="#94A3B8" font-family="ui-monospace, Consolas, monospace" font-size="10">65,572 Assertions | 3,672 Ship + 75 Crew SHA-256</text>
+  </g>
+</svg>

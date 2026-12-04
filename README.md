@@ -1,15 +1,15 @@
 <div align="center">
 
-<img src="assets/branding/starflight-junior-crew-github-icon-512.png" width="140" alt="Starflight: Junior Crew icon" />
+<img src="docs/icon-animated.webp" width="140" alt="Starflight: Junior Crew animated icon" />
 
 # Starflight: Junior Crew
 
 **A single-player space exploration RPG inspired by the 1986 *Starflight*. You survey alien worlds from a configurable ship and try to bring the crew home with something worth selling.**
 
-[![Status: Source-Available Preview](https://img.shields.io/badge/Status-Source--Available_Preview-0284c7)](docs/RELEASE_READINESS.md)
-[![License: Custom](https://img.shields.io/badge/License-Custom-d97706)](LICENSE.md)
-[![Platform: Windows x64 / Web](https://img.shields.io/badge/Platform-Windows_x64_%2F_Web-475569)](WINDOWS_TESTING.md)
-[![Node.js: 24 (Dev)](https://img.shields.io/badge/Node.js-24_(Dev)-339933?logo=nodedotjs&logoColor=white)](docs/DEVELOPMENT.md)
+[![Status: Source-Available Preview](docs/badges/status-preview.svg)](docs/RELEASE_READINESS.md)
+[![License: Custom](docs/badges/license-custom.svg)](LICENSE.md)
+[![Platform: Windows x64 / Web](docs/badges/platform-win64-web.svg)](WINDOWS_TESTING.md)
+[![Node.js: 24 (Dev)](docs/badges/node-24-dev.svg)](docs/DEVELOPMENT.md)
 [![Deploy game to GitHub Pages](https://github.com/cptjamestiberiouskirk-pixel/starflight-junior-crew-public/actions/workflows/pages.yml/badge.svg)](.github/workflows/pages.yml)
 
 [Features](#features) | [How a voyage fits together](#how-a-voyage-fits-together) | [Gameplay systems](#gameplay-systems) | [Windows setup](#install-and-run-on-windows) | [First voyage](#your-first-voyage) | [Controls](#controls) | [Saves and security](#saves-and-security) | [Build from source](#build-from-source) | [Documentation](#documentation)
@@ -89,7 +89,7 @@ The screenshots below come from a mid-game test save with trained officers and u
 ### 1. Starport Arth: crew, bridge posts and ship outfitting
 
 <div align="center">
-  <img src="docs/screen-1-starport-crew-and-ship.png" alt="Title screen and ship configuration screenshots beside portraits of all five crew species, the six bridge posts with the skill each one shows, and three of the 3,672 approved ship images" width="880">
+  <img src="docs/screen-1-starport-crew-and-ship.webp" alt="Animated showcase of Title screen and ship configuration screenshots beside live 3x2 portrait atlases across all five crew species, the six unique bridge posts with specialist recommendations, and progression across the 3,672 approved ship images" width="880">
   <p><em>Each of the six posts takes a different officer. The ship picture changes with every cargo pod, armor class, laser and missile launcher you fit.</em></p>
 </div>
 
@@ -100,7 +100,7 @@ The screenshots below come from a mid-game test save with trained officers and u
 ### 2. System flight, alien contact and streamed voice comms
 
 <div align="center">
-  <img src="docs/screen-2-flight-orbits-and-comms.png" alt="System flight screenshot with planets on orbit rings, the compact phone layout with the Expedition clock, the Kepler orbit formula, encounter controls, and how recorded voices load from the voice repository" width="880">
+  <img src="docs/screen-2-flight-orbits-and-comms.webp" alt="Animated showcase of system flight with live Keplerian orbital rings, ticking HUD Expedition clock, encounter controls, and live Web Audio voice waveform streaming from the voice repository" width="880">
   <p><em>Planet speeds follow Kepler's third law. Recorded voices stream in only when a line is spoken, and the text stays on screen if they cannot load.</em></p>
 </div>
 
@@ -112,7 +112,7 @@ The screenshots below come from a mid-game test save with trained officers and u
 ### 3. Orbital survey, science instruments and the surface rover
 
 <div align="center">
-  <img src="docs/screen-3-survey-science-and-rover.png" alt="Four screenshots from orbit to surface: the analyzed survey map with its contact legend, illustrated composition readings, the landing map with target coordinates, and the terrain vehicle beside the landed ship" width="880">
+  <img src="docs/screen-3-survey-science-and-rover.webp" alt="Animated four-step planetary expedition sequence from orbital survey map and illustrated composition readings through target landing coordinates and surface rover mining" width="880">
   <p><em>One fictional planet from first scan to touchdown. The Science officer's skill and the sensors' condition decide how much the map can show.</em></p>
 </div>
 
@@ -124,7 +124,7 @@ The screenshots below come from a mid-game test save with trained officers and u
 ### 4. Save safety, the Windows tester and build checks
 
 <div align="center">
-  <img src="docs/screen-4-saves-tester-and-security.png" alt="Save slot and backup limits, the loopback-only Windows tester, and real output from npm run check:security and npm run check:build" width="880">
+  <img src="docs/screen-4-saves-tester-and-security.webp" alt="Animated validation flow for mission slots A to E and .sfsave backups, the loopback-only Windows tester on 127.0.0.1:4188, and live checks from npm run check:security and npm run check:build" width="880">
   <p><em>Imports are size-budgeted and validated before they can replace a slot. The build check hashes every approved ship image and crew portrait.</em></p>
 </div>
 
@@ -134,34 +134,7 @@ The screenshots below come from a mid-game test save with trained officers and u
 
 ## How a voyage fits together
 
-```mermaid
-flowchart TD
-    Arth["Starport Arth: Personnel, Crew Assignment, Trade Depot, Operations"]
-    Crew["Six bridge posts, one living officer each (Captain, Science, Navigator, Engineer, Communications, Doctor)"]
-    Ship["Ship Configuration: engines, cargo pods, shields, armor, lasers, missiles (3,672 approved ship images)"]
-    Bay{"Docking Bay checklist: name, engine, fuel, 6/6 posts, evaluations acknowledged"}
-    Flight["System flight on Kepler orbits and hyperspace travel"]
-    Contact["Alien contact: comm table, tactical combat, streamed voices"]
-    Voices[("starflight-dispatch-voices: aliens/ID.mp3 and crew/HASH.mp3")]
-    Orbit["Orbit: Scan planet, Analyze reading, survey map"]
-    Land["Landing map: pick coordinates, descent burn"]
-    Rover["Terrain vehicle: mine, record lifeforms, ruins and artifacts"]
-    Home["Return to Arth: sell cargo, refuel, train, repair, collect survey rewards"]
-    Save[("Slots A to E and .sfsave backups, 4 MiB cap, validated before replace")]
-    Guards["Developer checks: typecheck, check:security, npm test, check:build SHA-256"]
-
-    Arth --> Crew --> Ship --> Bay
-    Bay -->|"refused: fix the named station"| Arth
-    Bay -->|"cleared"| Flight
-    Flight --> Contact
-    Contact -.->|"fetch on demand, text if offline"| Voices
-    Flight --> Orbit --> Land --> Rover
-    Rover -->|"board, ascend, leave orbit"| Flight
-    Flight --> Home --> Arth
-    Home -.->|"Pause, Mission, Save"| Save
-    Save -.->|"load or import"| Arth
-    Guards -.->|"before every build"| Arth
-```
+<p align="center"><img src="docs/voyage-architecture.svg" width="880" alt="Animated three-tier voyage architecture diagram: Pre-Launch preparation at Starport Arth through the Docking Bay gate, Deep Space Kepler flight branching into Alien Contact with streamed voices and Orbital Survey through Surface Rover expeditions, and Mission Save Validation plus Build Security guards" /></p>
 
 **At Starport Arth.** A new mission starts with 12,000 M.U., Class 1 engines and 20 m³ of Endurium, but no crew and no ship name. You recruit and train in **Personnel**, staff the six posts in **Crew Assignment**, and name and outfit the ship in **Ship Configuration**. The **Docking Bay** refuses launch until the ship has a name, an installed engine, fuel, six different living officers on post and no unacknowledged evaluation, and it tells you which station to visit.
 
